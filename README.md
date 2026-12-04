@@ -7,7 +7,6 @@ A two-machine homelab run like a small production environment: everything is def
 ## What runs where
 
 | Machine | Role | Runs |
-|---|---|---|
 | **NAS**  Jonsbo N5, i5-14600K, 64 GB RAM, ZFS RAIDZ1 on 4× 18 TB (47 TiB usable), 2.5 GbE, Ubuntu 26.04 | Does the work | **Media:** Jellyfin, Seerr, Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent (VPN-only via gluetun), Bazarr, Clonarr, Jellystat, Caddy ([docs/media.md](docs/media.md)) · **Music:** Navidrome · **Apps:** Vaultwarden, Immich, BookStack, Homepage dashboard (LAN/Tailscale only), Wizarr (friend invites) · **Games:** modded Minecraft + mc-monitor · **Infra:** Samba, Cloudflare DDNS, cAdvisor, node_exporter, smartctl-exporter, NUT server (UPS over USB) |
 | **Beelink SER Pro**  Ubuntu 26.04 | Watches everything | Prometheus, Grafana, Alertmanager, blackbox exporter, ntfy (push to phone), node_exporter, NUT client |
 | **healthchecks.io** | Watches the watcher | Dead man's switch for the alerting chain, backup checks, DDNS heartbeat |
@@ -134,6 +133,9 @@ The same repo is cloned to `/opt/stacks` on both machines; each one runs only it
 ## Postmortems
 
 | Date | What happened | Write-up |
+|---|---|---|
+| 2026-12-04 | `invite.` stale DNS after IP change (config never applied) | [link](docs/postmortems/2026-12-04-invite-stale-dns.md) |
+| 2026-12-03 | CrowdSec banned the home IP (subtitle fonts looked like crawling) | [link](docs/postmortems/2026-12-03-crowdsec-banned-home-ip.md) |
 |---|---|---|
 | 2026-11-17 | Minecraft drill left the server down ~9 h | [link](docs/postmortems/2026-11-17-minecraft-down-drill.md) |
 | 2026-11-09 | Power loss: monitoring down ~10 h | [link](docs/postmortems/2026-11-09-power-loss-monitoring-outage.md) |
