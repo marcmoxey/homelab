@@ -233,6 +233,7 @@ services:
       - /opt/appdata/media/crowdsec/data:/var/lib/crowdsec/data
       - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
       - ./crowdsec/whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/home-whitelist.yaml:ro
+      - ./crowdsec/jellyfin-attachments-whitelist.yaml:/etc/crowdsec/parsers/s02-enrich/jellyfin-attachments-whitelist.yaml:ro
       - /opt/appdata/media/caddy/logs:/var/log/caddy:ro
       - /opt/appdata/media/jellyfin/log:/var/log/jellyfin:ro
     restart: unless-stopped

@@ -1,0 +1,6 @@
+name: marc/jellyfin-attachments-whitelist
+description: "Jellyfin players fetch embedded fonts and subtitles in bursts; not crawling"
+whitelist:
+  reason: "Jellyfin subtitle fonts / attachments"
+  expression:
+    - evt.Meta.http_path matches '^/Videos/[^/]+/[^/]+/(Attachments|Subtitles)/'
