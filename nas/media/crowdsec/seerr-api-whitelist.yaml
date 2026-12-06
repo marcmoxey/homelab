@@ -1,0 +1,6 @@
+name: marc/seerr-api-whitelist
+description: "Seerr web UI fires many API calls at once; expired sessions return 401/403 in bursts (not probing)"
+whitelist:
+  reason: "Seerr API auth errors from expired sessions"
+  expression:
+    - evt.Meta.http_path startsWith '/api/v1/' && evt.Meta.http_status in ['401', '403']
