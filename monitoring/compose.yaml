@@ -85,7 +85,7 @@ services: # start list of containers to run
     image: prom/blackbox-exporter:v0.27.0     # check GitHub releases for the newest tag
     container_name: blackbox
     extra_hosts:
-      - "nas.tailf2e508.ts.net:100.105.219.6"
+      - "${NAS_TS_HOST:?NAS_TS_HOST is not set}:100.105.219.6"
     command: --config.file=/config/blackbox.yml
     volumes:
       - ./blackbox/blackbox.yml:/config/blackbox.yml:ro

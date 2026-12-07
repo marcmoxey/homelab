@@ -141,7 +141,7 @@ All from `/opt/stacks/monitoring` on the Beelink. Alerts reach the phone via Ale
 | `docker compose restart prometheus` | Load new config/rules (only after SUCCESS) |
 | `docker exec prometheus wget -qO- "http://blackbox:9115/probe?target=URL&module=http_2xx&debug=true"` | See exactly what a probe sees and why it fails |
 | `curl -s http://100.105.219.6:2283/api/server/ping` | Immich health (`{"res":"pong"}`) |
-| `curl -I https://nas.tailf2e508.ts.net/alive` | Vaultwarden health, through HTTPS |
+| `curl -I https://nas.<tailnet>.ts.net/alive` | Vaultwarden health, through HTTPS |
 | `curl -I http://100.105.219.6:6875/login` | BookStack health |
 | `curl -s http://100.105.219.6:9150/metrics \| grep healthy` | Minecraft health (via mc-monitor) |
 
@@ -233,7 +233,7 @@ At home use `192.168.0.231` (NAS); away, turn on Tailscale and use `nas` or `100
 
 | Service | Browser | From other containers | Stack folder |
 | --- | --- | --- | --- |
-| Vaultwarden | https://nas.tailf2e508.ts.net | — | `nas/vaultwarden` |
+| Vaultwarden | https://nas.<tailnet>.ts.net | — | `nas/vaultwarden` |
 | Immich | http://nas:2283 | — | `nas/immich` |
 | BookStack | http://nas:6875 | — | `nas/bookstack` |
 | SABnzbd | http://nas:8085 | `sabnzbd:8080` | `nas/media` |

@@ -4,7 +4,7 @@
 |---|---|
 | **Alert** | `ServiceDown{service="vaultwarden"}` (severity: **critical**) |
 | **Rule** | `probe_success == 0` for 2m — `monitoring/prometheus/rules/alerts.yml` |
-| **Fires when** | The Beelink can't load `https://nas.tailf2e508.ts.net/alive` with a 2xx answer for 2 minutes |
+| **Fires when** | The Beelink can't load `https://nas.<tailnet>.ts.net/alive` with a 2xx answer for 2 minutes |
 | **Impact** | Bitwarden apps keep working **read-only** from their offline copy: you can still look up passwords. You **can't** save new or changed passwords, sync between devices, or log in on a new device |
 | **Notified via** | Alertmanager → ntfy-alertmanager → ntfy `homelab-alerts` → phone |
 | **Expected detection time** | ~3 min (15s scrape + 2m `for` + 30s `group_wait`) |
@@ -17,7 +17,7 @@ The blackbox exporter on the Beelink loads Vaultwarden's built-in health page, `
 | Piece | Where | Details |
 |---|---|---|
 | Vaultwarden | NAS, `nas/vaultwarden/compose.yml` | Container `vaultwarden`, listens on `127.0.0.1:8080` only |
-| HTTPS | NAS, `tailscale serve` | `https://nas.tailf2e508.ts.net` → `http://127.0.0.1:8080`, tailnet only. No UFW rule (nothing listens on the LAN) |
+| HTTPS | NAS, `tailscale serve` | `https://nas.<tailnet>.ts.net` → `http://127.0.0.1:8080`, tailnet only. No UFW rule (nothing listens on the LAN) |
 | Data | NAS NVMe, `/opt/appdata/vaultwarden` | `db.sqlite3` (the vault), `attachments/`, `sends/`, `rsa_key*` (signs logins), `config.json` |
 | Backups | NAS, `nas/vaultwarden/backup.sh`, root cron 03:45 (Ansible) | `/tank/backups/vaultwarden/<date>/` |
 | Emergency sheet | Paper, offline | Master password, 2FA recovery code, Tailscale/GitHub logins |
@@ -32,7 +32,7 @@ The blackbox exporter on the Beelink loads Vaultwarden's built-in health page, `
 From the Beelink — what does the probe see?
 
 ```bash
-docker exec prometheus wget -qO- "http://blackbox:9115/probe?target=https://nas.tailf2e508.ts.net/alive&module=http_2xx&debug=true" | head -40
+docker exec prometheus wget -qO- "http://blackbox:9115/probe?target=https://nas.<tailnet>.ts.net/alive&module=http_2xx&debug=true" | head -40
 ```
 
 On the NAS, test each layer from the inside out:
@@ -43,7 +43,7 @@ cd /opt/stacks/nas/vaultwarden
 docker compose ps                          # running + (healthy)?
 curl -I http://127.0.0.1:8080/alive        # the container itself
 tailscale serve status                     # is the HTTPS proxy still set up?
-curl -I https://nas.tailf2e508.ts.net/alive   # the full path the apps use
+curl -I https://nas.<tailnet>.ts.net/alive   # the full path the apps use
 ```
 
 ## 2. Diagnose
@@ -69,7 +69,7 @@ tailscale status | head
 |---|---|
 | Container stopped/crashed | `docker compose up -d` (in `nas/vaultwarden`) |
 | `tailscale serve` missing | `sudo tailscale serve --bg 8080`, then `tailscale serve status` |
-| Certificate error | Tailscale admin console → **DNS** → check **MagicDNS** and **HTTPS Certificates** are on; `sudo tailscale cert nas.tailf2e508.ts.net` to force a fetch |
+| Certificate error | Tailscale admin console → **DNS** → check **MagicDNS** and **HTTPS Certificates** are on; `sudo tailscale cert nas.<tailnet>.ts.net` to force a fetch |
 | Blackbox can't resolve `*.ts.net` | On the Beelink, add `dns: [100.100.100.100]` to the `blackbox` service, `docker compose up -d blackbox` |
 | Disk full | Free space on `/opt/appdata` (old logs, unused images: `docker image prune`) |
 | Database damaged | **Restore from backup** (below) |
@@ -95,7 +95,7 @@ Anything saved after that backup was taken is only on the devices that saved it 
 ## 4. Verify (the incident isn't over until all are true)
 
 - [ ] `docker compose ps` → `vaultwarden` running **(healthy)**
-- [ ] `curl -I https://nas.tailf2e508.ts.net/alive` → `200` from the NAS **and** from the Beelink
+- [ ] `curl -I https://nas.<tailnet>.ts.net/alive` → `200` from the NAS **and** from the Beelink
 - [ ] Web vault login works; a phone app **Sync now** succeeds
 - [ ] Save a test item on one device, see it on another, then delete it
 - [ ] Prometheus → Alerts → `ServiceDown` for vaultwarden **Inactive**
