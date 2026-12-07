@@ -45,6 +45,27 @@ scrape_configs:
     static_configs:
       - targets: ["100.105.219.6:8081"]
 
+  - job_name: blackbox-dns
+    metrics_path: /probe
+    params:
+      module: [dns_local]
+    static_configs:
+      - targets: ['192.168.0.112:53']
+        labels:
+          service: pihole-pi
+          severity: warning
+      - targets: ['192.168.0.11:53']
+        labels:
+          service: pihole-beelink
+          severity: warning
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
   - job_name: blackbox-http
     metrics_path: /probe
     params:
