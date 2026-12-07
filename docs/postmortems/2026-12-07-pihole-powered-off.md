@@ -24,7 +24,7 @@ The Raspberry Pi running Pi-hole (the only DNS server, and the Tailscale exit no
 A single DNS server with no redundancy and no monitoring. When its host lost power, every client configured to use only it (Tailscale "override local DNS" with one nameserver, and devices using it as exit node) lost name resolution.
 
 **Contributing factors:**
-- Public IP also changed overnight -> likely a power blip that also restarted the router/ONT; the Pi is not on the UPS and runs on Wi-Fi.
+- **Trigger:** the Pi's power cord had worked loose (found unplugged). The public IP also changed overnight, most likely an unrelated router/ONT restart. The Pi was also on Wi-Fi.
 - Router DHCP handed out a public resolver as secondary: devices sometimes bypassed Pi-hole (ads, and local records skipped -> hairpin traffic that CrowdSec could ban).
 - Phone used the Pi as exit node while at home.
 - Servers accepted Tailscale DNS, so monitoring depended on the thing it should detect.
@@ -55,7 +55,8 @@ A single DNS server with no redundancy and no monitoring. When its host lost pow
 | 5 | Blackbox DNS probes + `PiholeDown` / `AllDNSDown` alerts + runbook | Detect | ✅ Done |
 | 6 | Update the Pi (OS, Pi-hole, Tailscale) | Prevent | ✅ Done |
 | 7 | Pi on Ethernet (update DHCP reservation to the new MAC) | Prevent | ✅ To do |
-| 8 | Pi, router and ONT on the UPS | Prevent | ⬜ To do |
+| 8 | Secure the Pi's power cable (snug PSU, strain relief); UPS not needed for this cause | Prevent | ⬜ To do |
+| 11 | Router and ONT on the UPS (separate: overnight IP change) | Prevent | ⬜ To do |
 | 9 | No exit node while at home | Prevent | ✅ Done |
 | 10 | Ansible role for the Beelink DNS setup (resolved stub off, Pi-hole stack) | Prevent | ✅ To do |
 
