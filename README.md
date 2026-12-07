@@ -134,6 +134,7 @@ The same repo is cloned to `/opt/stacks` on both machines; each one runs only it
 
 | Date | What happened | Write-up |
 |---|---|---|
+| 2026-12-07 | Pi-hole host powered off: home-wide DNS outage, misleading alerts | [link](docs/postmortems/2026-12-07-pihole-powered-off.md) |
 | 2026-12-04 | `invite.` stale DNS after IP change (config never applied) | [link](docs/postmortems/2026-12-04-invite-stale-dns.md) |
 | 2026-12-03 | CrowdSec banned the home IP (subtitle fonts looked like crawling) | [link](docs/postmortems/2026-12-03-crowdsec-banned-home-ip.md) |
 |---|---|---|

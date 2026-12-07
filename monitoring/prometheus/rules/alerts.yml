@@ -117,3 +117,22 @@ groups:
         annotations:
           summary: "TLS cert for {{ $labels.service }} expires in {{ $value | humanize }} days"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/caddy-down.md"
+
+  - name: dns
+    rules:
+      - alert: PiholeDown
+        expr: probe_success{job="blackbox-dns"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pi-hole {{ $labels.service }} not answering DNS (or local records missing)"
+          runbook: "docs/runbooks/pihole-down.md"
+      - alert: AllDNSDown
+        expr: max(probe_success{job="blackbox-dns"}) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Both Pi-holes down: home DNS is out"
+          runbook: "docs/runbooks/pihole-down.md"
