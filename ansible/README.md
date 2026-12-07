@@ -42,7 +42,7 @@ ansible-playbook -i inventory.yml site.yml --limit nas -e ansible_connection=loc
 ansible-playbook -i inventory.yml site.yml --limit nas -e ansible_connection=local -K | tail -3         # 3. expect changed=0
 ~~~
 
-Beelink (over SSH from a machine with a key for it): same commands with `--limit beelink` and without `-e ansible_connection=local`.
+Beelink: run **on the Beelink itself** (the inventory uses `ansible_connection: local` for it). Same commands with `--limit beelink` and `-K`, without `-e ansible_connection=local`. Running it from the NAS would apply Beelink roles to the NAS.
 
 | Flag | Meaning |
 |---|---|
@@ -71,3 +71,12 @@ To change one: edit the task, dry run, apply. To remove one: set `state: absent`
 - **Module defaults can silently change things.** `ansible.posix.mount` defaults to `passno: 0`, which would have turned off fsck for `/opt/appdata`. Set every field to match what's live.
 - **GPG-key tasks show `changed` in check mode** (the download can't be compared). Harmless.
 - **Read the `--diff` before applying.** A "changed" with no visible diff usually means owner/mode or comments only; confirm with `diff` on the real files.
+
+## Roles added Dec 2026 (postmortem #7)
+
+| Role | Runs on | What it does |
+|---|---|---|
+| `tailscale` (addition) | all hosts | `tailscale set --accept-dns=false` when needed: servers use the LAN Pi-holes, not Tailscale DNS |
+| `pihole_secondary` | beelink | Turns off the systemd-resolved stub (frees port 53), points `/etc/resolv.conf` at the real file, checks `monitoring/pihole/.env` exists, brings up Pi-hole + nebula-sync |
+
+`pihole_secondary` stops with a clear message if `.env` is missing. Secrets never live in Git or Ansible.

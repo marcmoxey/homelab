@@ -26,7 +26,8 @@ Two machines, one repo cloned to `/opt/stacks` on both; each runs only its own f
 | Machine | LAN IP | Tailscale IP | Runs |
 | --- | --- | --- | --- |
 | NAS (`nas`) | 192.168.0.231 | 100.105.219.6 | Everything in `nas/`: Minecraft, BookStack, Vaultwarden, Immich, media stack, exporters, Samba, NUT server |
-| Beelink (`beelink`) | — | 100.66.160.124 | Everything in `monitoring/`: Prometheus, Grafana, Alertmanager, ntfy, blackbox exporter |
+| Beelink (`beelink`) | — | 100.66.160.124 | Everything in `monitoring/`: Prometheus, Grafana, Alertmanager, ntfy, blackbox exporter, Pi-hole (secondary DNS) + nebula-sync |
+| Raspberry Pi (`pihole`) | — | 100.83.17.99 | Pi-hole (primary DNS), Tailscale exit node (travel only) |
 
 | Path (NAS) | What goes there | In Git? |
 | --- | --- | --- |
@@ -277,4 +278,18 @@ unset B2_APPLICATION_KEY B2_APPLICATION_KEY_ID
 5. Probe (`service: <name>-public`), runbook `<name>-public-down.md`, UptimeRobot, README
 
 If anything looked the name up before step 3, it cached "doesn't exist" (negative caching):
-`docker compose restart caddy` (NAS) and `sudo systemctl restart pihole-FTL` (Pi), then `sudo resolvectl flush-caches`.
+`docker compose restart caddy` (NAS) , `sudo systemctl restart pihole-FTL` (Pi) and `docker restart pihole` (Beelink), then `sudo resolvectl flush-caches`.
+
+## DNS (two Pi-holes)
+
+Primary = the Pi. Secondary = the Beelink (Docker, `monitoring/pihole`). nebula-sync copies the Pi's config to the Beelink every hour.
+
+| Task | How |
+|---|---|
+| Add/change a local DNS record or blocklist | **On the Pi only** (web UI → Settings → Local DNS Records). It reaches the Beelink at the next hourly sync |
+| Sync now | `docker restart nebula-sync` (Beelink), then `docker logs nebula-sync --tail 5` → `Sync completed` |
+| Test both | `dig +short watch.<your-domain> @<pi-ip>` and `@<beelink-ip>` → both return the NAS LAN IP |
+| Test failover | Pi: `sudo systemctl stop pihole-FTL` → browsing still works → `sudo systemctl start pihole-FTL` |
+| Alerts | `PiholeDown` (one fails), `AllDNSDown` (both). Runbook: `docs/runbooks/pihole-down.md` |
+
+Rules: never set a public resolver (1.1.1.1) as a secondary on the router; it bypasses local records. Don't use the exit node at home.

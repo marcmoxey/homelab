@@ -8,7 +8,8 @@ A two-machine homelab run like a small production environment: everything is def
 
 | Machine | Role | Runs |
 | **NAS**  Jonsbo N5, i5-14600K, 64 GB RAM, ZFS RAIDZ1 on 4× 18 TB (47 TiB usable), 2.5 GbE, Ubuntu 26.04 | Does the work | **Media:** Jellyfin, Seerr, Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent (VPN-only via gluetun), Bazarr, Clonarr, Jellystat, Caddy ([docs/media.md](docs/media.md)) · **Music:** Navidrome · **Apps:** Vaultwarden, Immich, BookStack, Homepage dashboard (LAN/Tailscale only), Wizarr (friend invites) · **Games:** modded Minecraft + mc-monitor · **Infra:** Samba, Cloudflare DDNS, cAdvisor, node_exporter, smartctl-exporter, NUT server (UPS over USB) |
-| **Beelink SER Pro**  Ubuntu 26.04 | Watches everything | Prometheus, Grafana, Alertmanager, blackbox exporter, ntfy (push to phone), node_exporter, NUT client |
+| **Beelink SER Pro**  Ubuntu 26.04 | Watches everything | Prometheus, Grafana, Alertmanager, blackbox exporter, ntfy (push to phone), node_exporter, NUT client, Pi-hole (secondary DNS) + nebula-sync |
+| **Raspberry Pi**  Raspberry Pi OS | Home DNS | Pi-hole (primary DNS), Tailscale exit node (for travel) |
 | **healthchecks.io** | Watches the watcher | Dead man's switch for the alerting chain, backup checks, DDNS heartbeat |
 | **UptimeRobot** | Watches from outside | Checks the public sites every 5 min from the internet, the path family actually uses (DNS → ISP → router → Caddy) |
 | **Backblaze B2** | Off-site copy | Encrypted restic backups, bucket and key managed with Terraform |
@@ -86,7 +87,7 @@ If the NAS's OS disk dies, the rebuild is: install Ubuntu → clone this repo �
       group_vars/     UFW rules per group
     terraform/
       b2/             Backblaze B2 bucket + bucket-scoped restic key (state kept out of Git)
-    monitoring/       Beelink stack: Prometheus, Grafana, Alertmanager, blackbox, ntfy
+    monitoring/       Beelink stack: Prometheus, Grafana, Alertmanager, blackbox, ntfy, Pi-hole (secondary)
       prometheus/rules/   Alert rules
       grafana/dashboards/ Dashboard JSON
     nas/
@@ -125,6 +126,7 @@ The same repo is cloned to `/opt/stacks` on both machines; each one runs only it
 - **Planned maintenance under a silence:** Alertmanager silences scoped to the host being worked on, expired when it's back.
 - **Backups with restore tests (3-2-1):** Minecraft hourly + nightly, BookStack and Vaultwarden nightly, Immich database dumps  each restore-tested into a throwaway container  then **everything irreplaceable copied off-site nightly** (restic → B2, encrypted, 7 daily / 4 weekly / 6 monthly, weekly integrity check). Schedules are managed by Ansible; missed or failed backups alert via healthchecks.io.
 - **Inside and outside monitoring:** Prometheus probes from the Beelink, plus UptimeRobot checking the public URLs from the internet, so a broken router forward or ISP problem still alerts.
+- **Redundant DNS:** Pi-hole on the Pi (primary) and the Beelink (secondary, synced hourly by nebula-sync). Router DHCP and Tailscale hand out both; the servers ignore Tailscale DNS so monitoring never depends on the thing it watches. DNS has its own probes and alerts. See postmortem #7.
 - **Intrusion prevention:** CrowdSec reads Caddy and Jellyfin logs and bans scanners and brute-force IPs at the proxy; home and Tailscale ranges are whitelisted.
 - **Burn-in before trust:** drives got SMART short tests, a 48-hour destructive `badblocks` pass and SMART long tests; RAM got 4 passes of MemTest86  all with zero errors before any data was stored.
 - **Power protection:** a CyberPower UPS shared via NUT so both machines can shut down cleanly.

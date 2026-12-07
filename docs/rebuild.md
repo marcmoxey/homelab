@@ -96,6 +96,7 @@ Local backups in `/tank/backups` are faster than B2 if the pool survived.
 - [ ] `upsc $(upsc -l | head -1) ups.status` → `OL`
 - [ ] `crontab -l` (3 `#Ansible` jobs) and `sudo crontab -l` (2)
 - [ ] Prometheus (Beelink) → Targets all **UP**, Alerts all **Inactive**
+- [ ] Both Pi-holes answer (`dig +short google.com @<pi-ip>` and `@<beelink-ip>`) and `docker logs nebula-sync` shows `Sync completed`
 - [ ] Jellyfin plays from outside the house; friends can join Minecraft
 - [ ] Second playbook run → `changed=0`
 - [ ] Write down the RTO at the top of this file
@@ -105,3 +106,21 @@ Local backups in `/tank/backups` are faster than B2 if the pool survived.
 | Date | Scenario | RTO | What broke / what changed |
 |---|---|---|---|
 | | | | |
+
+## Beelink: secrets to restore (never in Git)
+
+Recreate these from their `.example` files before running Ansible on the Beelink:
+
+| File | Holds |
+|---|---|
+| `monitoring/.env` | Existing monitoring secrets + `NAS_TS_HOST` (`nas.<tailnet>.ts.net`) |
+| `monitoring/pihole/.env` | `PIHOLE_PASSWORD` (this Pi-hole), `PRIMARY_PASSWORD` (the Pi's web password) |
+| `monitoring/prometheus/targets/private.yml` | Probe targets that contain the tailnet name (Vaultwarden) |
+
+Then, **on the Beelink** (it is the Ansible control node):
+
+    cd /opt/stacks/ansible
+    ansible-playbook -i inventory.yml site.yml --limit beelink --check --diff -K
+    ansible-playbook -i inventory.yml site.yml --limit beelink -K
+
+The `pihole_secondary` role stops if `monitoring/pihole/.env` is missing.
