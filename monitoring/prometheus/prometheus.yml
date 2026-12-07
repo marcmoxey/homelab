@@ -79,10 +79,6 @@ scrape_configs:
         labels:
           service: bookstack
           severity: warning
-      - targets: ["https://nas.tailf2e508.ts.net/alive"]
-        labels:
-          service: vaultwarden
-          severity: critical
       - targets: ["http://100.105.219.6:2283/api/server/ping"]
         labels:
           service: immich
@@ -115,6 +111,8 @@ scrape_configs:
         labels: { service: navidrome, severity: warning }
       - targets: ['https://music.marcshometheater.org/app/']
         labels: { service: navidrome-public, severity: warning }
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/*.yml"]
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

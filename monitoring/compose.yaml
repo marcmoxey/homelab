@@ -8,6 +8,7 @@ services: # start list of containers to run
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro # mounts config file to container
       - prometheus_data:/prometheus # mounts the name volume
       - ./prometheus/rules:/etc/prometheus/rules:ro # alert rules
+      - ./prometheus/targets:/etc/prometheus/targets:ro
     command: # override the image default startup arguments 
       - '--config.file=/etc/prometheus/prometheus.yml' # where to find file mounted above
       - '--storage.tsdb.path=/prometheus' # where to store the metrics 

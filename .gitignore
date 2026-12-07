@@ -14,3 +14,4 @@ nas/ddns/.env
 *.tfstate.*
 crash.log
 nas/media/homepage/logs/
+monitoring/prometheus/targets/*.yml
