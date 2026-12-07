@@ -1,3 +1,5 @@
+# Control node = the Beelink. Run playbooks FROM the Beelink.
+# (beelink uses ansible_connection: local; nas is reached over SSH/Tailscale.)
 # Here are my computers, sorted into groups,
 all:
   vars:
