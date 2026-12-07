@@ -57,7 +57,7 @@ A single DNS server with no redundancy and no monitoring. When its host lost pow
 | 7 | Pi on Ethernet (update DHCP reservation to the new MAC) | Prevent | ✅ To do |
 | 8 | Pi, router and ONT on the UPS | Prevent | ⬜ To do |
 | 9 | No exit node while at home | Prevent | ✅ Done |
-| 10 | Ansible role for the Beelink DNS setup (resolved stub off, Pi-hole stack) | Prevent | ⬜ To do |
+| 10 | Ansible role for the Beelink DNS setup (resolved stub off, Pi-hole stack) | Prevent | ✅ To do |
 
 ## Links
 - Runbook: `docs/runbooks/pihole-down.md`
