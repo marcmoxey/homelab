@@ -3,7 +3,7 @@ services:
     image: vaultwarden/server:1.34.3    # check github.com/dani-garcia/vaultwarden/releases for the newest, then pin it
     container_name: vaultwarden
     environment:
-      DOMAIN: "https://nas.tailf2e508.ts.net"
+      DOMAIN: "https://${TS_DOMAIN:?TS_DOMAIN is not set}"
       SIGNUPS_ALLOWED: "false"           # change to "false" right after you create your account
       INVITATIONS_ALLOWED: "false"
       SHOW_PASSWORD_HINT: "false"
