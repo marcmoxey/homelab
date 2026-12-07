@@ -13,3 +13,10 @@
   become: true
   roles:
     - nas
+
+# Beelink only: secondary Pi-hole (DNS redundancy; see postmortem #7).
+- name: Monitoring host setup
+  hosts: beelink
+  become: true
+  roles:
+    - pihole_secondary

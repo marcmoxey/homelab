@@ -1,0 +1,35 @@
+# Secondary Pi-hole on this host. Primary is the Raspberry Pi; nebula-sync copies its config here hourly.
+
+- name: Turn off the systemd-resolved stub listener (frees port 53 for Pi-hole)
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^#?DNSStubListener='
+    line: DNSStubListener=no
+  notify: Restart systemd-resolved
+
+- name: Point /etc/resolv.conf at the real upstream list (not the stub)
+  ansible.builtin.file:
+    src: /run/systemd/resolve/resolv.conf
+    dest: /etc/resolv.conf
+    state: link
+    force: true
+  notify: Restart systemd-resolved
+
+- name: Apply resolver changes now, before Pi-hole needs port 53
+  ansible.builtin.meta: flush_handlers
+
+- name: Look for the Pi-hole secrets file
+  ansible.builtin.stat:
+    path: "{{ pihole_stack_dir }}/.env"
+  register: pihole_env
+
+- name: Stop with instructions if secrets are missing (they are never stored in Git or Ansible)
+  ansible.builtin.assert:
+    that: pihole_env.stat.exists
+    fail_msg: "Missing {{ pihole_stack_dir }}/.env. Copy .env.example, set PIHOLE_PASSWORD and PRIMARY_PASSWORD, then re-run."
+    quiet: true
+
+- name: Pi-hole + nebula-sync stack is running
+  community.docker.docker_compose_v2:
+    project_src: "{{ pihole_stack_dir }}"
+    state: present

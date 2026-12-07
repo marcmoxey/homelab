@@ -1,0 +1,2 @@
+# Where the Pi-hole + nebula-sync compose stack lives on the host (cloned repo).
+pihole_stack_dir: /opt/stacks/monitoring/pihole

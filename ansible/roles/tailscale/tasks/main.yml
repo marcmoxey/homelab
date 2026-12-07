@@ -27,3 +27,12 @@
     enabled: true
 
 # Logging in stays manual, once per machine: sudo tailscale up
+- name: Read current Tailscale preferences
+  ansible.builtin.command: tailscale debug prefs
+  register: tailscale_prefs
+  changed_when: false
+  check_mode: false
+
+- name: Servers use the LAN Pi-holes, not Tailscale DNS
+  ansible.builtin.command: tailscale set --accept-dns=false
+  when: (tailscale_prefs.stdout | from_json).CorpDNS | default(true)
