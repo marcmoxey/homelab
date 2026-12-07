@@ -5,12 +5,24 @@ services:
     environment:
       TZ: America/New_York
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?PIHOLE_PASSWORD is not set}
-      FTLCONF_dns_listeningMode: all
-      FTLCONF_dns_upstreams: 1.1.1.1;9.9.9.9
     ports:
       - "53:53/tcp"
       - "53:53/udp"
       - "192.168.0.11:8081:80/tcp"
     volumes:
       - /opt/appdata/pihole:/etc/pihole
+    restart: unless-stopped
+
+  nebula-sync:
+    image: ghcr.io/lovelaze/nebula-sync:v0.11.3
+    container_name: nebula-sync
+    environment:
+      PRIMARY: "http://192.168.0.112|${PRIMARY_PASSWORD:?PRIMARY_PASSWORD is not set}"
+      REPLICAS: "http://pihole:80|${PIHOLE_PASSWORD:?PIHOLE_PASSWORD is not set}"
+      FULL_SYNC: "true"
+      RUN_GRAVITY: "true"
+      CRON: "0 * * * *"
+      TZ: America/New_York
+    depends_on:
+      - pihole
     restart: unless-stopped
