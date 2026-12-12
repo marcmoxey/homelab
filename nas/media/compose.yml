@@ -119,6 +119,18 @@ services:
       - "192.168.0.231:6767:6767"
       - "100.105.219.6:6767:6767"
     restart: unless-stopped
+  
+
+  whisper: 
+    image: onerahmet/openai-whisper-asr-webservice:v2.0.1
+    container_name: whisper
+    environment:
+      ASR_ENGINE: faster_whisper
+      ASR_MODEL: medium
+    volumes:
+      - /opt/appdata/whisper:/root/.cache
+    cpus: "8"
+    restart: unless-stopped
 
   clonarr:
     image: ghcr.io/prophetse7en/clonarr:v3.5.0

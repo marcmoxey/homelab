@@ -181,6 +181,19 @@ Seerr sign-in stops working at the same time. Delete their Vaultwarden item.
 
 **Forgotten password:** Jellyfin → Users → them → Password → set a new one; lockouts clear the same way.
 
+
+## Subtitles (Bazarr)
+Settings live in Bazarr's database, not Git. Rebuild checklist:
+- Languages Filter: English. Profile "English Profile" (id 1): English, normal or HI,
+  search only when no audio track matches. Tag: `english`.
+- Defaults: new Series and Movies → English Profile. Tag-based selection on (Radarr/Sonarr tag `english`).
+- Providers: OpenSubtitles.com (hash on, AI and machine translations off), SubDL (API key),
+  Whisper last → http://whisper:9000 (conn timeout 30 s, job timeout 10800 s).
+- Logins and keys: in Vaultwarden ("OpenSubtitles", "SubDL"). Never in Git.
+- Whisper: faster_whisper, model `medium` (not turbo: it can't translate), CPU-capped at 8.
+- Tasks: sync 60 min, missing search 6 h, upgrade 12 h (System → Tasks).
+
+
 ## Music (Navidrome)
 
 Music I own (CD rips, purchases, collections) lives in `/data/media/music`, one folder per artist.
