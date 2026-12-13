@@ -181,6 +181,14 @@ Seerr sign-in stops working at the same time. Delete their Vaultwarden item.
 
 **Forgotten password:** Jellyfin → Users → them → Password → set a new one; lockouts clear the same way.
 
+## Moonfin / Moonbase (plugin v3.1.1)
+- Settings: /opt/appdata/media/jellyfin/data/plugins/configurations/Moonfin.Server.xml
+- Data (themes, messages, synced settings): .../plugins/configurations/Moonfin/
+- Both in restic via /opt/appdata (Jellyfin cache/transcodes/log excluded)
+- Seerr: http://seerr:5055 · admin session: mmoxey · webhook: provisioned
+- Theme: Abyss (schema v1; plugin 3.1.x only reads v1) → nas/media/jellyfin/moonfin-abyss.theme.json
+- Comms: see docs/runbooks/user-comms.md
+
 
 ## Subtitles (Bazarr)
 Settings live in Bazarr's database, not Git. Rebuild checklist:
