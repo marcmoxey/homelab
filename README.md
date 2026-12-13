@@ -134,6 +134,8 @@ The same repo is cloned to `/opt/stacks` on both machines; each one runs only it
 
 ## Postmortems
 
+New write-ups start from [`_TEMPLATE.md`](docs/postmortems/_TEMPLATE.md), which records user comms (time from detection to first notice, target under 10 min). How friends are told about maintenance and outages: [`user-comms.md`](docs/runbooks/user-comms.md).
+
 | Date | What happened | Write-up |
 |---|---|---|
 | 2026-12-07 | Pi-hole host powered off: home-wide DNS outage, misleading alerts | [link](docs/postmortems/2026-12-07-pihole-powered-off.md) |

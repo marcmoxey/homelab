@@ -21,6 +21,8 @@
 
 ---
 
+> **Friends affected?** Follow [user-comms.md](user-comms.md): outage notice within 10 min (group text first if Jellyfin is down), resolved notice after Verify passes.
+
 ## 1. Confirm (1 min)
 1. Prometheus → Alerts: `http://100.66.160.124:9090/alerts`. Which label is firing?
 2. <one command that shows the raw problem>
@@ -57,6 +59,7 @@ cd <folder>          # ALWAYS run docker compose from here
 - [ ] <user-facing check: can join / can load / file opens>
 
 ## 5. Follow up
+- [ ] Post the resolved notice ([user-comms.md](user-comms.md)); fill in the postmortem's User comms section
 - [ ] Real outage or drill? Postmortem in `docs/postmortems/YYYY-MM-DD-<name>.md`
 - [ ] Row in the History table below + the brag doc's Incidents table
 - [ ] Step missing or wrong? Fix this runbook and commit

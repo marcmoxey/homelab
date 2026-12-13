@@ -19,6 +19,8 @@
 
 If **every** public site is down at once (`jellyfin-public`, `seerr-public` too), start with [caddy-down.md](caddy-down.md) instead: it's Caddy, the router or the ISP, not Wizarr.
 
+> **Friends affected?** Follow [user-comms.md](user-comms.md): outage notice within 10 min (group text first if Jellyfin is down), resolved notice after Verify passes.
+
 ## Check
 
     cd /opt/stacks/nas/media
@@ -56,6 +58,7 @@ If **every** public site is down at once (`jellyfin-public`, `seerr-public` too)
 - [ ] Prometheus → Targets → `wizarr-public` **UP**
 - [ ] Prometheus → Alerts → `ServiceDown{service="wizarr-public"}` **Inactive**
 - [ ] **`[RESOLVED]` arrived on the phone**
+- [ ] Post the resolved notice ([user-comms.md](user-comms.md)); fill in the postmortem's User comms section
 
 ## History
 

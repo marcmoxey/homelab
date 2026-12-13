@@ -39,6 +39,8 @@ Use this every time you edit anything in `/opt/stacks/monitoring`. Every rule be
 
 ## The change procedure
 
+> **Planned change that can interrupt friends?** Before: post the maintenance notice 24 h ahead. After: post resolved. See [user-comms.md](user-comms.md).
+
 ### 1. Go to the right folder
 ```bash
 cd /opt/stacks/monitoring

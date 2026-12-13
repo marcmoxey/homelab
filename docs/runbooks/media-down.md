@@ -29,6 +29,8 @@ All live in one stack: `/opt/stacks/nas/media` (details: [docs/media.md](../medi
 
 ---
 
+> **Friends affected?** Follow [user-comms.md](user-comms.md): outage notice within 10 min (group text first if Jellyfin is down), resolved notice after Verify passes.
+
 ## 1. Confirm (1 min)
 
 ```bash
@@ -76,6 +78,7 @@ for everyone); delete an app's `/config` to "start fresh" (loses all its setting
 
 ## 5. Follow up
 
+- [ ] Post the resolved notice ([user-comms.md](user-comms.md)); fill in the postmortem's User comms section
 - [ ] Real outage of Jellyfin or Seerr? Postmortem in `docs/postmortems/YYYY-MM-DD-<name>.md`
 - [ ] Row in the History table below + the brag doc's Incidents table
 - [ ] Step missing or wrong? Fix this runbook and commit

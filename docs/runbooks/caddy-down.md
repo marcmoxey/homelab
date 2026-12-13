@@ -35,6 +35,8 @@ friend → watch.marcshometheater.org
 
 ---
 
+> **Friends affected?** Follow [user-comms.md](user-comms.md): outage notice within 10 min (group text first if Jellyfin is down), resolved notice after Verify passes.
+
 ## 1. Confirm (2 min) — from outside, then inside
 
 From your phone **on cellular (Wi-Fi off)**: open `https://watch.marcshometheater.org`.
@@ -110,7 +112,7 @@ breaks their terms; forward any other port to "test"; delete `/opt/appdata/media
 ## 5. Follow up
 
 - [ ] Real outage? Postmortem in `docs/postmortems/YYYY-MM-DD-<name>.md`
-- [ ] Tell friends/family it's back if they noticed
+- [ ] Post the resolved notice ([user-comms.md](user-comms.md)); fill in the postmortem's User comms section
 - [ ] Row in the History table below + the brag doc's Incidents table
 - [ ] Step missing or wrong? Fix this runbook and commit
 
