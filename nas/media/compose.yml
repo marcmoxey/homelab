@@ -302,3 +302,20 @@ services:
       - 100.105.219.6:3000:3000
 
 
+
+  sonarr-autoimport:            # imports downloads stuck on "matched to series by ID" (tools/sonarr-autoimport)
+    build: ../../tools/sonarr-autoimport
+    image: sonarr-autoimport:local
+    container_name: sonarr-autoimport
+    restart: unless-stopped
+    depends_on:
+      - sonarr
+    environment:
+      SONARR_URL: http://sonarr:8989
+      SONARR_API_KEY: ${SONARR_AUTOIMPORT_KEY:?set SONARR_AUTOIMPORT_KEY in .env}
+      APPLY: ${AUTOIMPORT_APPLY:-false}          # dry run until you flip this to true
+      INTERVAL: "900"                            # seconds between passes
+      NTFY_URL: ${AUTOIMPORT_NTFY_URL:-}         # optional, e.g. http://100.66.160.124:8080/homelab
+      NTFY_TOKEN: ${AUTOIMPORT_NTFY_TOKEN:-}
+      TZ: America/New_York
+    # No ports and no volumes: it only talks to Sonarr's API over the compose network.

@@ -103,6 +103,8 @@ If the NAS's OS disk dies, the rebuild is: install Ubuntu â†’ clone this repo â†
       samba/          smb.conf (deployed by Ansible)
       exporters/      node_exporter, smartctl-exporter, cAdvisor
       nut/            UPS config (deployed by Ansible; passwords in *.example only)
+    tools/
+      sonarr-autoimport/  Python service: imports Sonarr downloads stuck on "matched to series by ID" (tests, Docker, walkthrough)
     docs/
       media.md        Media stack, public access, hardening, CrowdSec
       backups.md      What is backed up where, off-site restic/B2, restore steps
