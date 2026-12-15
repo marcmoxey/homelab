@@ -1,0 +1,9 @@
+# Public (internet-path) probes. Copy to public.yml (git-ignored) and replace <your-domain>.
+- targets: ["https://watch.<your-domain>/health"]
+  labels: { service: jellyfin-public, severity: critical }
+- targets: ["https://request.<your-domain>/api/v1/status"]
+  labels: { service: seerr-public, severity: warning }
+- targets: ["https://invite.<your-domain>"]
+  labels: { service: wizarr-public, severity: warning }
+- targets: ["https://music.<your-domain>/app/"]
+  labels: { service: navidrome-public, severity: warning }

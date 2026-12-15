@@ -1,3 +1,4 @@
+# Template. Render with ./render.sh (reads DOMAIN from monitoring/.env) to make blackbox.yml (git-ignored).
 modules:
   http_2xx:
     prober: http
@@ -11,7 +12,7 @@ modules:
     timeout: 5s
     dns:
       preferred_ip_protocol: ip4
-      query_name: "watch.marcshometheater.org"
+      query_name: "watch.__DOMAIN__"
       query_type: "A"
       valid_rcodes: [NOERROR]
       validate_answer_rrs:

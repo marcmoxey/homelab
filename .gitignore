@@ -15,3 +15,4 @@ nas/ddns/.env
 crash.log
 nas/media/homepage/logs/
 monitoring/prometheus/targets/*.yml
+monitoring/blackbox/blackbox.yml

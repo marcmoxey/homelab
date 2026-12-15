@@ -50,8 +50,8 @@ Exactly three services are reachable from the internet, all through Caddy (+ Cro
 | URL | Goes to | Used for |
 |---|---|---|
 | https://watch.<your-domain> | `jellyfin:8096` | Jellyfin apps and browser (same address at home and away) |
-| https://request.marcshometheater.org | `seerr:5055` | Requesting movies and shows |
-| https://music.marcshometheater.org | `navidrome:4533` | Music (web player + Subsonic apps), added 2026-11-21 |
+| https://request.<your-domain> | `seerr:5055` | Requesting movies and shows |
+| https://music.<your-domain> | `navidrome:4533` | Music (web player + Subsonic apps), added 2026-11-21 |
 
 Everything else (Vaultwarden, *arr apps, SABnzbd, BookStack, Immich, SSH, Samba) stays
 LAN + Tailscale only.
@@ -59,7 +59,7 @@ LAN + Tailscale only.
 **How a request gets in**
 
 ```
-friend → watch.marcshometheater.org
+friend → watch.<your-domain>
        → (Cloudflare DNS, A record, grey cloud — updated every 5 min by the cloudflare-ddns container)
        → home public IP
        → router port forward 443 → 192.168.0.231:443 → Caddy → jellyfin:8096
@@ -67,10 +67,10 @@ friend → watch.marcshometheater.org
 
 | Piece | Where | Notes |
 |---|---|---|
-| Domain | Cloudflare Registrar: `marcshometheater.org` | Auto-renew on. Account has 2FA; login in Vaultwarden |
+| Domain | Cloudflare Registrar: `<your-domain>` | Auto-renew on. Account has 2FA; login in Vaultwarden |
 | DNS | Cloudflare: A records `watch` and `request` → home public IP | **DNS only (grey cloud).** Proxying (orange) is against Cloudflare's terms for video streaming. Records are managed by the DDNS container — don't edit them by hand |
 | Dynamic IP | `nas/ddns` stack: `cloudflare-ddns` container (favonia/cloudflare-ddns) | Checks the public IP every 5 min and updates both A records when it changes. Runs as UID 1000, read-only, no capabilities |
-| DDNS token | Cloudflare API token `nas-ddns-marcshometheater` | Scope: **Zone → DNS → Edit on `marcshometheater.org` only**. Stored in Vaultwarden and `nas/ddns/.env` (git-ignored). If leaked: Cloudflare → My Profile → API Tokens → Roll, update `.env`, `docker compose up -d` |
+| DDNS token | Cloudflare API token `nas-ddns-<domain-name>` | Scope: **Zone → DNS → Edit on `<your-domain>` only**. Stored in Vaultwarden and `nas/ddns/.env` (git-ignored). If leaked: Cloudflare → My Profile → API Tokens → Roll, update `.env`, `docker compose up -d` |
 | Minecraft | TP-Link router DDNS `marcshomeserever.tplinkdns.com` | Separate; still used by Minecraft players. Not part of the media path |
 | Port forwards | TP-Link router → NAT Forwarding → Virtual Servers | 80/TCP and 443/TCP+UDP → `192.168.0.231`. Plus 25565 for Minecraft. **Nothing else** |
 | Reverse proxy | Caddy (`nas/media/caddy/Caddyfile`) | Only the two hostnames above are configured; any other name or bare IP gets nothing |
@@ -81,7 +81,7 @@ friend → watch.marcshometheater.org
 - Jellyfin → Networking: Known proxies `caddy`; Published Server URI `https://watch.<your-domain>`
   (with "use same URI for internal and external" on); LAN networks `192.168.0.0/24, 100.64.0.0/10`;
   internet streaming bitrate limit ~20 Mbps; auto discovery off; Jellyfin's own HTTPS off (Caddy does TLS).
-- Seerr → General: Application URL `https://request.marcshometheater.org`; Enable Proxy Support on;
+- Seerr → General: Application URL `https://request.<your-domain>`; Enable Proxy Support on;
   Enable CSRF Protection on.
 
 ## Hardening (internet-facing: Jellyfin + Seerr)
@@ -198,7 +198,7 @@ Navidrome plays it; there is no downloader for music (Lidarr was tried and remov
 | Piece | Setting |
 |---|---|
 | Container | `deluan/navidrome:0.64.2`, runs as UID 1000, `/music` mounted **read-only** |
-| Public URL | `https://music.marcshometheater.org` (Caddy + CrowdSec, same DDNS + Pi-hole setup as watch/request) |
+| Public URL | `https://music.<your-domain>` (Caddy + CrowdSec, same DDNS + Pi-hole setup as watch/request) |
 | Adding music | Samba share **`\\192.168.0.231\music`** (= `/data/media/music`). Drop `Artist/Album/` folders at the top level |
 | Library | Watcher picks up new files within seconds; full scan every hour (`ND_SCANSCHEDULE=1h`) |
 | Tags | Navidrome builds artists/albums from **tags**, not folders. Official albums: MusicBrainz Picard. Unreleased/sessions: Mp3tag, Artist + Album Artist set, `ALBUM = %_directory%` |

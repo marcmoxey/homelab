@@ -186,7 +186,7 @@ Port-forwarded, and nothing else: **80/443 → Caddy** (`watch.` → Jellyfin, `
 | `nslookup NAME 1.1.1.1` | What a DNS name points to (`NXDOMAIN` under an answer = no IPv6, ignore) |
 | `cd /opt/stacks/nas/media && docker compose logs -f caddy` | Caddy log (certificates, errors); Ctrl+C to stop watching |
 | `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile` | Check the Caddyfile before restarting Caddy |
-| `curl -sI --resolve watch.marcshometheater.org:443:192.168.0.231 https://watch.marcshometheater.org/health` | Test Caddy + certificate + Jellyfin from inside, skipping DNS and the router |
+| `curl -sI --resolve watch.<your-domain>:443:192.168.0.231 https://watch.<your-domain>/health` | Test Caddy + certificate + Jellyfin from inside, skipping DNS and the router |
 | `docker compose -f /opt/stacks/nas/ddns/compose.yml logs --tail=20` | DDNS: did the A records update? |
 | `docker exec crowdsec cscli decisions list` | IPs CrowdSec has banned right now |
 | `docker exec crowdsec cscli decisions delete --ip IP` | Unban an IP |
@@ -242,9 +242,9 @@ At home use `192.168.0.231` (NAS); away, turn on Tailscale and use `nas` or `100
 | Prowlarr | http://nas:9696 | `prowlarr:9696` | `nas/media` |
 | Sonarr | http://nas:8989 | `sonarr:8989` | `nas/media` |
 | Radarr | http://nas:7878 | `radarr:7878` | `nas/media` |
-| Jellyfin | https://watch.marcshometheater.org (anywhere) or http://nas:8096 | `jellyfin:8096` | `nas/media` |
-| Seerr | https://request.marcshometheater.org (anywhere) or http://nas:5055 | `seerr:5055` | `nas/media` |
-| Navidrome (music) | https://music.marcshometheater.org (anywhere) or http://nas:4533 | `navidrome:4533` | `nas/media` |
+| Jellyfin | https://watch.<your-domain> (anywhere) or http://nas:8096 | `jellyfin:8096` | `nas/media` |
+| Seerr | https://request.<your-domain> (anywhere) or http://nas:5055 | `seerr:5055` | `nas/media` |
+| Navidrome (music) | https://music.<your-domain> (anywhere) or http://nas:4533 | `navidrome:4533` | `nas/media` |
 | Bazarr / Clonarr / Jellystat | http://nas:6767 / :6060 / :3001 | — | `nas/media` |
 | Minecraft | Game address on port 25565 (public) | `prominence2:25565` | `nas/gameservers/minecraft` |
 | File share | `smb://nas/nasfileshare` | — | `/etc/samba/smb.conf` (copy in `nas/samba`) |

@@ -17,7 +17,7 @@
 	}
 }
 
-watch.marcshometheater.org {
+watch.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
@@ -25,7 +25,7 @@ watch.marcshometheater.org {
 	}
 }
 
-request.marcshometheater.org {
+request.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
@@ -33,7 +33,7 @@ request.marcshometheater.org {
 	}
 }
 
-music.marcshometheater.org {
+music.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
@@ -42,7 +42,7 @@ music.marcshometheater.org {
 }
 
 
-invite.marcshometheater.org {
+invite.{$DOMAIN} {
         import logging
         route {
                 crowdsec

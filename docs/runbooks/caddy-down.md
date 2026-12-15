@@ -4,7 +4,7 @@
 |---|---|
 | **Alert** | `ServiceDown{service="jellyfin-public"}` (critical) or `ServiceDown{service="seerr-public"}` (warning), `ServiceDown{service="navidrome-public"}` (warning); also `CertExpiringSoon` |
 | **Rule** | `probe_success == 0` for 2m — `monitoring/prometheus/rules/alerts.yml` |
-| **Fires when** | The Beelink can't load `https://watch.marcshometheater.org/health` `https://request.marcshometheater.org/api/v1/status` or `https://music.marcshometheater.org/app/` through the public path (DNS → router → Caddy → app) |
+| **Fires when** | The Beelink can't load `https://watch.<your-domain>/health` `https://request.<your-domain>/api/v1/status` or `https://music.<your-domain>/app/` through the public path (DNS → router → Caddy → app) |
 | **Impact** | Friends and family **outside** the house can't watch, request or play music. Home users usually still work (Pi-hole sends them straight to the NAS), as does everything over Tailscale |
 | **Notified via** | Alertmanager → ntfy-alertmanager → ntfy `homelab-alerts` → phone |
 | **Expected detection time** | ~3 min (15s scrape + 2m `for` + 30s `group_wait`) |
@@ -17,7 +17,7 @@ router forward or public DNS. Always confirm from outside (step 1).
 ## How public access works
 
 ```
-friend → watch.marcshometheater.org
+friend → watch.<your-domain>
        → Cloudflare DNS (A record, grey cloud, kept current by the cloudflare-ddns container)
        → home public IP
        → router: 80/443 → 192.168.0.231
@@ -28,7 +28,7 @@ friend → watch.marcshometheater.org
 |---|---|---|
 | Caddy | NAS, `nas/media/compose.yml` + `nas/media/caddy/Caddyfile` | Binds `192.168.0.231:80/443` |
 | Certificates | `/opt/appdata/media/caddy/data` | Let's Encrypt, auto-renewed by Caddy |
-| DNS | Cloudflare dashboard → `marcshometheater.org` → DNS | A records `watch`, `request`, `music` → home public IP, DNS only (grey) |
+| DNS | Cloudflare dashboard → `<your-domain>` → DNS | A records `watch`, `request`, `music` → home public IP, DNS only (grey) |
 | DDNS | NAS, `nas/ddns/compose.yml` (container `cloudflare-ddns`) | Updates the A records (watch, request, music) every 5 min; token in `nas/ddns/.env` + Vaultwarden |
 | Port forwards | TP-Link router → NAT Forwarding → Virtual Servers | 80 TCP, 443 TCP+UDP → `192.168.0.231` |
 | Home shortcut | Pi-hole → Local DNS | All three names → `192.168.0.231` |
@@ -39,7 +39,7 @@ friend → watch.marcshometheater.org
 
 ## 1. Confirm (2 min) — from outside, then inside
 
-From your phone **on cellular (Wi-Fi off)**: open `https://watch.marcshometheater.org`.
+From your phone **on cellular (Wi-Fi off)**: open `https://watch.<your-domain>`.
 
 | Phone result | Means |
 |---|---|
@@ -54,7 +54,7 @@ On the NAS:
 cd /opt/stacks/nas/media
 docker compose ps caddy jellyfin seerr navidrome
 docker compose logs --tail=50 caddy
-curl -sI --resolve watch.marcshometheater.org:443:192.168.0.231 https://watch.marcshometheater.org/health
+curl -sI --resolve watch.<your-domain>:443:192.168.0.231 https://watch.<your-domain>/health
 ```
 
 The last line tests Caddy + certificate + Jellyfin from inside, bypassing DNS and the router.
@@ -63,7 +63,7 @@ The last line tests Caddy + certificate + Jellyfin from inside, bypassing DNS an
 
 ```bash
 curl -4 -s ifconfig.me; echo                                  # current public IP
-nslookup watch.marcshometheater.org 1.1.1.1                   # public DNS answer (should match)
+nslookup watch.<your-domain> 1.1.1.1                   # public DNS answer (should match)
 docker compose -f /opt/stacks/nas/ddns/compose.yml ps         # DDNS container running?
 docker compose -f /opt/stacks/nas/ddns/compose.yml logs --tail=20
 sudo ss -tlnp | grep -E ':(80|443) '                          # Caddy listening?
@@ -92,7 +92,7 @@ sudo ss -tlnp | grep -E ':(80|443) '                          # Caddy listening?
 | Port forward missing | Router → NAT Forwarding → Virtual Servers: 80 TCP, 443 TCP+UDP → `192.168.0.231` |
 | NAS IP changed | Set a DHCP reservation for the NAS at `192.168.0.231` in the router, update the forwards |
 | DDNS container stopped | `cd /opt/stacks/nas/ddns && docker compose up -d` — it re-checks and fixes the records on start |
-| DDNS auth error | Token rolled/expired/deleted: Cloudflare → My Profile → API Tokens → Roll (DNS Edit, zone `marcshometheater.org` only), update `nas/ddns/.env` + Vaultwarden, `docker compose up -d` |
+| DDNS auth error | Token rolled/expired/deleted: Cloudflare → My Profile → API Tokens → Roll (DNS Edit, zone `<your-domain>` only), update `nas/ddns/.env` + Vaultwarden, `docker compose up -d` |
 | DNS record wrong/missing | Let the container recreate it (`docker compose restart` in `nas/ddns`); records must be **A, grey cloud** — no CNAMEs on `watch`/`request`/`music` |
 | Domain expired | Cloudflare → Registrar → renew; keep auto-renew on |
 | Certificates stuck | Fix the port/DNS cause first, then `docker compose restart caddy` — Caddy retries automatically |

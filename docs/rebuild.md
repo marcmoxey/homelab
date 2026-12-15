@@ -20,6 +20,7 @@ Vaultwarden runs **on the NAS**, so it's down too. Use the Bitwarden app's offli
 | Secret | Goes to |
 |---|---|
 | Each stack's `.env` | `nas/<stack>/.env` (git-ignored) |
+| Public domain (not in git, the repo is public) | `DOMAIN=` in `nas/media/.env`, `nas/ddns/.env`, `monitoring/.env`; Beelink: copy `monitoring/prometheus/targets/public.yml.example` → `public.yml` and run `monitoring/blackbox/render.sh` |
 | restic repository password + B2 key | See [backups.md](backups.md), "Recovery needs three things" |
 | NUT `upsd.users`, `upsmon.conf` | `/etc/nut/` (root:nut, 0640) |
 | Samba user password | `smbpasswd` |

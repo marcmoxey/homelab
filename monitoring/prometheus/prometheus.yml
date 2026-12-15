@@ -83,18 +83,6 @@ scrape_configs:
         labels:
           service: immich
           severity: warning
-      - targets: ['https://watch.marcshometheater.org/health']
-        labels:
-          service: jellyfin-public
-          severity: critical
-      - targets: ['https://request.marcshometheater.org/api/v1/status']
-        labels:
-          service: seerr-public
-          severity: warning
-      - targets: ['https://invite.marcshometheater.org']
-        labels:
-          service: wizarr-public
-          severity: warning
       - targets: ["http://100.105.219.6:8096/health"]
         labels: { service: jellyfin, severity: critical }
       - targets: ["http://100.105.219.6:5055/api/v1/status"]
@@ -109,8 +97,8 @@ scrape_configs:
         labels: { service: sabnzbd, severity: warning }
       - targets: ['http://100.105.219.6:4533/app/']
         labels: { service: navidrome, severity: warning }
-      - targets: ['https://music.marcshometheater.org/app/']
-        labels: { service: navidrome-public, severity: warning }
+    # Public URLs (contain the real domain) live in targets/public.yml, which git ignores.
+    # Copy targets/public.yml.example and fill in the domain.
     file_sd_configs:
       - files: ["/etc/prometheus/targets/*.yml"]
     relabel_configs:

@@ -191,6 +191,7 @@ services:
     container_name: caddy
     environment:
       - CROWDSEC_API_KEY=${CROWDSEC_CADDY_KEY}
+      - DOMAIN=${DOMAIN:?DOMAIN is not set in nas/media/.env}
     depends_on:
       - crowdsec
     volumes:
