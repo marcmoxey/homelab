@@ -1,0 +1,19 @@
+# Netplan: interfaces matched by MAC so moving PCIe cards can't change names.
+network:
+  version: 2
+  ethernets:
+    enp5s0:                      # 2.5GbE add-in card (main)
+      match:
+        macaddress: 20:e1:5d:e1:66:85
+      set-name: enp5s0
+      accept-ra: true
+      dhcp4: true
+      dhcp6: true
+    enp3s0:                      # onboard 1GbE (backup path)
+      match:
+        macaddress: fc:9d:05:9c:c6:5a
+      set-name: enp3s0
+      dhcp4: true
+      dhcp4-overrides:
+        route-metric: 200        # prefer the 2.5G path when both are up
+      optional: true             # don't delay boot if no cable
