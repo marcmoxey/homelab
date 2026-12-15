@@ -121,6 +121,16 @@ services:
     restart: unless-stopped
   
 
+  decluttarr:
+    image: ghcr.io/manimatter/decluttarr:latest
+    container_name: decluttarr
+    restart: unless-stopped
+    depends_on: [sonarr, radarr]
+    environment:
+      TZ: America/New_York
+    volumes:
+      - /opt/appdata/decluttarr/config.yaml:/app/config/config.yaml:ro
+
   whisper: 
     image: onerahmet/openai-whisper-asr-webservice:v2.0.1
     container_name: whisper

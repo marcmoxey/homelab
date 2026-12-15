@@ -1,0 +1,34 @@
+general:
+  log_level: INFO
+  test_run: true          # logs what it WOULD remove; flip to false after checking
+  timer: 10               # minutes between checks
+  public_tracker_handling: remove
+  private_tracker_handling: remove
+
+jobs:
+  remove_failed_downloads:
+  remove_stalled:
+    max_strikes: 3
+  remove_slow:
+    min_speed: 100        # KB/s
+    max_strikes: 3
+  remove_metadata_missing:
+    max_strikes: 3
+  remove_missing_files:
+  remove_unmonitored:
+
+instances:
+  sonarr:
+    - base_url: http://sonarr:8989
+      api_key: <set-me>
+  radarr:
+    - base_url: http://radarr:7878
+      api_key: <set-me>
+
+download_clients:
+  qbittorrent:
+    - base_url: http://gluetun:8090
+      api_key: <set-me>
+  sabnzbd:
+    - base_url: http://sabnzbd:8080
+      api_key: <set-me>
