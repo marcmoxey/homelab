@@ -10,6 +10,7 @@ services:
       CF_SLUG: "prominence-2-hasturian-era"                 # from the modpack's CurseForge URL
       #CF_PAGE_URL: "https://www.curseforge.com/minecraft/modpacks/prominence-2-hasturian-era/files/9563730"
       MEMORY: "10G"
+      USE_AIKAR_FLAGS: "true"
       ENABLE_WHITELIST: "TRUE"         # turn the whitelist on
       ENFORCE_WHITELIST: "TRUE"        # kick anyone online who isn't on the list "https://www.curseforge.com/minecraft/modpacks/prominence-2-hasturian-era/files/9563730"
       ONLINE_MODE: "TRUE"
