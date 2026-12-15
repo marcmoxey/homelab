@@ -49,7 +49,7 @@ Exactly three services are reachable from the internet, all through Caddy (+ Cro
 
 | URL | Goes to | Used for |
 |---|---|---|
-| https://watch.marcshometheater.org | `jellyfin:8096` | Jellyfin apps and browser (same address at home and away) |
+| https://watch.<your-domain> | `jellyfin:8096` | Jellyfin apps and browser (same address at home and away) |
 | https://request.marcshometheater.org | `seerr:5055` | Requesting movies and shows |
 | https://music.marcshometheater.org | `navidrome:4533` | Music (web player + Subsonic apps), added 2026-11-21 |
 
@@ -78,7 +78,7 @@ friend → watch.marcshometheater.org
 | Home devices | Pi-hole local DNS: both names → `192.168.0.231` | Avoids hairpin NAT; home traffic goes straight to the NAS |
 
 **App settings for the proxy**
-- Jellyfin → Networking: Known proxies `caddy`; Published Server URI `https://watch.marcshometheater.org`
+- Jellyfin → Networking: Known proxies `caddy`; Published Server URI `https://watch.<your-domain>`
   (with "use same URI for internal and external" on); LAN networks `192.168.0.0/24, 100.64.0.0/10`;
   internet streaming bitrate limit ~20 Mbps; auto discovery off; Jellyfin's own HTTPS off (Caddy does TLS).
 - Seerr → General: Application URL `https://request.marcshometheater.org`; Enable Proxy Support on;
@@ -153,53 +153,41 @@ cellular (Wi-Fi off) → open both URLs; expect the login page and a padlock.
 
 ## Adding a friend or family member
 
-Nobody can sign up; every account is created by hand. One Jellyfin account covers both sites.
+Friends sign themselves up from a one-time **Wizarr** invite (see *Friend sign-ups* below). One Jellyfin account covers watching, requests and Moonfin.
 
-1. **Password:** Vaultwarden → Generator → Passphrase (4 words, `-`, capitalize, number). Save as a
-   login item `Jellyfin – <name>` in the **Jellyfin users** folder.
-2. **Jellyfin → Dashboard → Users → +**, then on the user:
+1. **Wizarr → Invitations → Create:** 1 use, expires in 7 days, only the libraries they should see.
+2. **Send by direct text** (not a group chat): the invite link plus the guide ("Marc's Home Theater: Getting Started", shared from Claude). Short version: *accept the invite, install **Moonfin**, server `https://watch.<your-domain>`, sign in.*
+3. **After they sign up, check the Jellyfin user** (Dashboard → Users → them):
 
    | Setting | Value |
    |---|---|
    | Administrator | off |
    | Allow remote connections | on |
    | Allow media deletion / remote control of others | off |
-   | Library access | all, or only what they should see |
    | Max parental rating | set for kids |
    | Max active sessions | 2–3 (stops a login being passed around) |
 
-3. **Send the invite** by direct text (not a group chat): the two URLs, their username and password,
-   "install Jellyfin on the TV (Apple TV: **Swiftfin** or **Infuse**), server
-   `https://watch.marcshometheater.org`, sign in with **Quick Connect**". Quick Connect is approved
-   from a device that's already signed in, so they log in on their phone first.
-4. **Seerr:** their first sign-in at `request.` creates their Seerr account (or Users → Import
-   Jellyfin Users first). Family: Users → them → Permissions → **Auto-Approve**. Everyone else:
-   requests wait for approval, within the limits.
+4. **Seerr:** their first sign-in (in Moonfin's **Seerr** menu or at `request.`) creates their Seerr account. Family: Users → them → Permissions → **Auto-Approve**. Everyone else: requests wait for approval, within the limits.
+5. **Moonfin:** new users get the Moonbase user defaults (Abyss theme, home rows) automatically.
 
 **Removing someone:** Jellyfin → Users → them → disable (keeps watch history) or delete; their
 Seerr sign-in stops working at the same time. Delete their Vaultwarden item.
 
 **Forgotten password:** Jellyfin → Users → them → Password → set a new one; lockouts clear the same way.
 
-## Moonfin / Moonbase (plugin v3.1.1)
-- Settings: /opt/appdata/media/jellyfin/data/plugins/configurations/Moonfin.Server.xml
-- Data (themes, messages, synced settings): .../plugins/configurations/Moonfin/
-- Both in restic via /opt/appdata (Jellyfin cache/transcodes/log excluded)
-- Seerr: http://seerr:5055 · admin session: mmoxey · webhook: provisioned
-- Theme: Abyss (schema v1; plugin 3.1.x only reads v1) → nas/media/jellyfin/moonfin-abyss.theme.json
-- Comms: see docs/runbooks/user-comms.md
-
 
 ## Subtitles (Bazarr)
 Settings live in Bazarr's database, not Git. Rebuild checklist:
 - Languages Filter: English. Profile "English Profile" (id 1): English, normal or HI,
-  search only when no audio track matches. Tag: `english`.
+  search only when: Always (anime is watched in Japanese, so dubbed episodes still get subtitles). Tag: `english`.
 - Defaults: new Series and Movies → English Profile. Tag-based selection on (Radarr/Sonarr tag `english`).
 - Providers: OpenSubtitles.com (hash on, AI and machine translations off), SubDL (API key),
   Whisper last → http://whisper:9000 (conn timeout 30 s, job timeout 10800 s).
 - Logins and keys: in Vaultwarden ("OpenSubtitles", "SubDL"). Never in Git.
 - Whisper: faster_whisper, model `medium` (not turbo: it can't translate), CPU-capped at 8.
 - Tasks: sync 60 min, missing search 6 h, upgrade 12 h (System → Tasks).
+- Existing library got the profile via Sonarr/Radarr **Set Tags → `english`** (Bazarr has no working mass edit in this version).
+- Whisper scores ~61%, below the automatic minimum, so it runs only when picked by hand (Manual search) for titles stuck on **Wanted**.
 
 
 ## Music (Navidrome)
@@ -374,7 +362,7 @@ Friends get a one-time invite link (`https://invite.<your-domain>`) instead of m
 
 ## Jellyfin plugins
 
-Plugins live in `/opt/appdata/jellyfin` (backed up by restic). After a rebuild, re-add the repositories and reinstall these.
+Plugins live in `/opt/appdata/media/jellyfin/data/plugins` (backed up by restic). After a rebuild, re-add the repositories and reinstall these.
 Most UI plugins only change the **web interface** (browser, desktop, phone apps); native TV apps (Android TV, Roku, Swiftfin) don't show them.
 
 | Plugin | Repository | What it does |
@@ -386,5 +374,26 @@ Most UI plugins only change the **web interface** (browser, desktop, phone apps)
 | Jellyfin Enhanced | `https://raw.githubusercontent.com/n00bcodr/jellyfin-plugins/main/manifest.json` | Seerr requests inside Jellyfin, shortcuts, subtitle styling. Seerr URL: `http://seerr:5055` |
 | InPlayerEpisodePreview | `https://raw.githubusercontent.com/Namo2/InPlayerEpisodePreview/master/manifest.json` | Episode list inside the player |
 | Jellyfin Featured | `https://raw.githubusercontent.com/spkesDE/jellyfin-featured-plugin/main/manifest.json` | Home-page featured carousel |
+| Moonbase (v3.1.1) | `https://raw.githubusercontent.com/Moonfin-Client/Plugin/refs/heads/master/manifest.json` | Server side of the Moonfin apps: settings sync, Seerr, themes, messages. See **Moonfin** below |
 
 Rules: only plugins with builds for the running Jellyfin version (12.x); back up the database first; one at a time, restart, check **Active**; uninstall anything that shows **NotSupported**.
+
+## Web theme (Abyss)
+- Dashboard → General → Custom CSS. The `@import` stays first:
+  `@import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@v1.2.2/abyss.css');` (pinned; bump the tag to upgrade)
+- Own tweak below the import: solid `.countIndicator` / `.playedIndicator` badges (Abyss's glass badges were unreadable on bright posters).
+- Shows on the web UI, Jellyfin Media Player, the official mobile apps and the LG webOS app. Native TV apps (Moonfin, Swiftfin) ignore it.
+- Stored in Jellyfin's config (in restic), not Git.
+
+## Moonfin (Apple TV, phones, web) and the Moonbase plugin
+- Recommended client for friends. Native app, so it uses its own JSON themes, not the web CSS.
+- Settings: `/opt/appdata/media/jellyfin/data/plugins/configurations/Moonfin.Server.xml`; data (themes, messages, synced settings): `.../configurations/Moonfin/`. Both in restic.
+- Seerr: `http://seerr:5055`, no API key. Moonbase keeps a Seerr **admin** session (`mmoxey`) for the Calendar and webhooks. If they break, sign in again at `/Moonfin/Web/` from home or Tailscale, then **Re-provision webhook**.
+- Webhook: Seerr → Jellyfin, provisioned (request and issue events). Moonbase builds the webhook URL from **Web Client → Public Server URL**, set to `http://jellyfin:8096` (Docker network). Don't use the public `watch.` URL: Seerr can't reach it reliably from inside Docker and webhook tests hang. After changing it, click **Re-provision webhook** and check `docker logs jellyfin | grep "Registered Moonfin webhook"`.
+- Request downloaded and in Jellyfin but still "Requested" (no Discord/Moonfin notice): Seerr only marks it Available after its **Jellyfin Recently Added Scan**. Seerr → Settings → Jobs & Cache → Run Now.
+- Push relay (hosted Moonfin relay): on. Phone pushes for requests and "Open" messages; sends notification text to Moonfin's relay. Off = in-app only.
+- Known issue (Dec 2026): the iOS app (3.1.1, App Store) never registers its push token (`POST /Moonfin/Notifications/Register` never sent; screen shows "Device Push: Not registered"). Reported to Moonfin. In-app banners and Discord still work.
+- Theme: **Abyss**, `nas/media/jellyfin/moonfin-abyss.theme.json`, schema v1 (plugin 3.1.x only reads v1). Uploaded under Moonbase → Themes.
+- User defaults: theme Abyss, watched indicators always, poster labels yes (26 global defaults in Moonbase → User defaults). Home rows: Continue Watching → Next Up → Recently Added → Seerr Trending. Most other settings left to each user. Push to existing users with **Actions → Apply Defaults**.
+- Messages: friend notices; how and when are in [runbooks/user-comms.md](runbooks/user-comms.md).
+- Skipped on purpose: Games (EmulatorJS) and Live TV.

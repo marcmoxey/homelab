@@ -31,6 +31,8 @@ node_exporter on the NAS reads the pool state from the kernel and reports one li
 
 ---
 
+> **Friends affected?** Follow [user-comms.md](user-comms.md): outage notice within 10 min (group text first if Jellyfin is down), resolved notice after Verify passes.
+
 ## 1. Confirm (1 min)
 
 ```bash
@@ -103,6 +105,7 @@ sudo dmesg -T | grep -iE "ata[0-9]|I/O error|reset" | tail -30
 - [ ] New drive's serial and bay recorded in `docs/hardware.md`
 
 ## 5. Follow up
+- [ ] Media was unavailable? Post the resolved notice ([user-comms.md](user-comms.md)); fill in the postmortem's User comms section
 
 - [ ] Real failure or drill? Postmortem in `docs/postmortems/YYYY-MM-DD-<name>.md`
 - [ ] Failed drive under warranty? Seagate RMA with the serial and SMART output

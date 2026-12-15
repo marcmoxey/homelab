@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "abyss",
+  "displayName": "Abyss",
+  "description": "Minimal monochrome dark theme with frosted glass, modeled on the Abyss Jellyfin web theme.",
+  "fontFamily": "Roboto",
+  "isGlass": true,
+  "transparentNavbarSurface": false,
+  "colors": {
+    "background": "#FF0A0A0A",
+    "onBackground": "#FFF5F5F7",
+    "surface": "#FF141414",
+    "onSurface": "#FFF5F5F7",
+    "surfaceVariant": "#FF212121",
+    "scrim": "#E6000000",
+    "accent": "#FFF5F5F7",
+    "onAccent": "#FF121212",
+    "buttonNormal": "#1FF5F5F7",
+    "buttonFocused": "#FFF5F5F7",
+    "buttonDisabled": "#14FFFFFF",
+    "buttonActive": "#FFF5F5F7",
+    "onButtonNormal": "#FFF5F5F7",
+    "onButtonFocused": "#FF121212",
+    "onButtonDisabled": "#66FFFFFF",
+    "inputBackground": "#1FFFFFFF",
+    "inputFocused": "#29FFFFFF",
+    "inputBorder": "#38F5F5F7",
+    "inputBorderFocused": "#99F5F5F7",
+    "rangeTrack": "#33FFFFFF",
+    "rangeProgress": "#FFF5F5F7",
+    "rangeThumb": "#FFFFFFFF",
+    "seekbarBuffered": "#66F5F5F7",
+    "badgeBackground": "#E6121212",
+    "onBadge": "#FFFFFFFF",
+    "badgeUnplayed": "#E6121212",
+    "badgeWatched": "#FF30D158",
+    "recordingActive": "#FFF92672",
+    "recordingScheduled": "#FFFF9F0A",
+    "error": "#FFF92672"
+  },
+  "borders": {
+    "cardBorder": {
+      "color": "#1FFFFFFF",
+      "width": 1.0
+    },
+    "chipBorder": {
+      "color": "#38F5F5F7",
+      "width": 1.0
+    },
+    "focusBorder": {
+      "color": "#FFF5F5F7",
+      "width": 2.0
+    },
+    "cardRadius": 12.0,
+    "chipRadius": 999.0,
+    "chipBackground": "#1FF5F5F7",
+    "focusGlow": [
+      {
+        "color": "#40FFFFFF",
+        "blurRadius": 14.0,
+        "spreadRadius": 0.0,
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      }
+    ],
+    "navBorder": {
+      "color": "#14FFFFFF",
+      "width": 1.0
+    }
+  },
+  "semantic": {
+    "statusAvailable": "#FF30D158",
+    "statusRequested": "#FFBF5AF2",
+    "statusPending": "#FFFFD60A",
+    "statusDownloading": "#FF64D2FF",
+    "statusError": "#FFF92672",
+    "mediaTypeBadgeMovie": "#FF636366",
+    "mediaTypeBadgeShow": "#FF3A3A3C"
+  },
+  "book": {
+    "background": "#FF0A0A0A",
+    "accent": "#FFF5F5F7",
+    "mutedText": "#FFA1A1A6",
+    "primaryText": "#FFF5F5F7",
+    "sectionTitle": "#FFFFFFFF",
+    "divider": "#22FFFFFF",
+    "placeholder": "#FF2A2A2A",
+    "shadow": "#24000000",
+    "gradientTop": "#FF141414",
+    "gradientBottom": "#FF0A0A0A",
+    "inactiveChip": "#33FFFFFF",
+    "placeholderPalette": [
+      "#FF1C1C1E",
+      "#FF2C2C2E",
+      "#FF3A3A3C",
+      "#FF48484A",
+      "#FF636366",
+      "#FF1F1F1F",
+      "#FF2A2A2A",
+      "#FF333333",
+      "#FF404040",
+      "#FF505050"
+    ]
+  }
+}

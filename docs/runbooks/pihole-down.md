@@ -3,6 +3,8 @@
 **Alerts:** `PiholeDown` (one Pi-hole failing) · `AllDNSDown` (both failing; home DNS out)
 **Setup:** Primary = Raspberry Pi (bare metal). Secondary = Beelink (Docker), synced hourly from the Pi by nebula-sync. Router DHCP and Tailscale DNS hand out both.
 
+> **Who's affected?** `PiholeDown` alone: nobody (the other Pi-hole answers). `AllDNSDown`: everyone **at home** loses internet, including the TVs; friends outside are unaffected. Tell the household by **text**: a Moonbase message can't reach devices that have no DNS. See [user-comms.md](user-comms.md).
+
 ## 1. Which one, and what kind of failure?
 Check the `service` label on the alert, then test both:
 
@@ -39,6 +41,10 @@ Host down -> check power (it was found switched off once; see postmortem #7) and
 
 ## 4. Both down (AllDNSDown)
 Devices lose internet. Fix whichever is quicker (usually the Beelink: `docker compose up -d`). Stop-gap on one device: set its DNS to 1.1.1.1 temporarily.
+
+## 5. Follow up
+- [ ] `AllDNSDown`? Text the household when it's back; postmortem with a User comms section
+- [ ] Row in the brag doc's Incidents table
 
 ## Notes
 - Servers (NAS, Beelink) use `tailscale set --accept-dns=false` so they don't depend on Tailscale DNS.

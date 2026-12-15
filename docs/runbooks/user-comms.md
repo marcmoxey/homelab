@@ -11,7 +11,9 @@ Friends who know about downtime don't have to guess or text "is it broken?", and
 | **Moonbase message** (Jellyfin → Dashboard → Plugins → Moonbase → Messages) | Moonfin app users | Every notice |
 | **Group text** | Everyone, including the Jellyfin app, smart TVs and Seerr web users | Planned maintenance, and any outage longer than ~10 min |
 
-**Backup-channel rule:** if Jellyfin itself is down, Moonfin can't load its messages either. During a Jellyfin, Caddy, DNS or internet outage, **the group text is the primary channel**.
+Moonbase messages live in Jellyfin's appdata (`data/plugins/configurations/Moonfin/`), backed up by restic. If the Moonbase plugin itself is broken, use the group text.
+
+**Backup-channel rule:** if Jellyfin itself is down, Moonfin can't load its messages either. During a Jellyfin, Caddy, DNS or internet outage, **the group text is the primary channel**. When both Pi-holes are down, nobody at home can load anything, so text the household.
 
 ## When and how
 
