@@ -51,8 +51,13 @@ def test_plan_rejects_download_spanning_two_series():
     assert "exactly one series" in plan.skip_reason
 
 
+def pack(download_id="A", episodes=(101, 102)):
+    """A season pack: one queue record per episode, as Sonarr reports it."""
+    return [queue_record(download_id, title=f"ep{e}", episode_id=e) for e in episodes]
+
+
 def test_all_clean_files_are_importable():
-    plan = plan_download("A", [queue_record("A")], MATCH)
+    plan = plan_download("A", pack(), MATCH)
     decide_files(plan, [candidate("/d/e01.mkv", episode_ids=[101]), candidate("/d/e02.mkv", episode_ids=[102])])
     assert plan.eligible
     assert [f.payload["episodeIds"] for f in plan.importable_files] == [[101], [102]]
@@ -109,3 +114,45 @@ def test_payload_drops_missing_fields():
     c["releaseGroup"] = None
     decide_files(plan, [c])
     assert "releaseGroup" not in plan.importable_files[0].payload
+
+
+# --- files Sonarr offers that belong to other downloads (shared folder) ---
+
+def test_files_for_other_episodes_are_ignored_not_imported():
+    """Dec 16: one-episode downloads in a shared folder came back with all 52
+    files of the series. Only the queued episode may be imported."""
+    plan = plan_download("A", [queue_record("A", episode_id=109)], MATCH)
+    others = [candidate(f"/dl/S07E{n:02d}.mkv", episode_ids=[100 + n]) for n in range(1, 53) if n != 9]
+    decide_files(plan, others + [candidate("/dl/S07E09.mkv", episode_ids=[109])])
+    assert plan.eligible
+    assert [f.path for f in plan.importable_files] == ["/dl/S07E09.mkv"]
+    assert plan.outside_files == 51
+
+
+def test_only_other_episodes_in_folder_skips():
+    plan = plan_download("A", [queue_record("A", episode_id=109)], MATCH)
+    decide_files(plan, [candidate("/dl/S07E01.mkv", episode_ids=[101])])
+    assert not plan.eligible
+    assert "for other episodes" in plan.skip_reason
+
+
+def test_file_spanning_into_another_episode_is_not_ours():
+    plan = plan_download("A", [queue_record("A", episode_id=101)], MATCH)
+    decide_files(plan, [candidate("/dl/S01E01-E02.mkv", episode_ids=[101, 102])])
+    assert not plan.eligible and plan.outside_files == 1
+
+
+def test_pack_missing_an_episode_is_all_or_nothing():
+    plan = plan_download("A", pack(episodes=(101, 102, 103)), MATCH)
+    decide_files(plan, [candidate("/d/e01.mkv", episode_ids=[101]), candidate("/d/e02.mkv", episode_ids=[102])])
+    assert not plan.eligible and "1 of 3 expected" in plan.skip_reason
+    plan = plan_download("A", pack(episodes=(101, 102, 103)), MATCH)
+    decide_files(plan, [candidate("/d/e01.mkv", episode_ids=[101]), candidate("/d/e02.mkv", episode_ids=[102])], allow_partial=True)
+    assert plan.eligible and len(plan.importable_files) == 2
+
+
+def test_queue_without_episode_ids_is_skipped():
+    rec = queue_record("A")
+    rec.pop("episodeId")
+    plan = plan_download("A", [rec], MATCH)
+    assert not plan.eligible and "which episodes" in plan.skip_reason

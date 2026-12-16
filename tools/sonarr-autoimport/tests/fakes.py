@@ -12,11 +12,12 @@ BY_ID_MSG = (
 
 def queue_record(download_id="DL1", series_id=7, state="importBlocked", status="warning",
                  messages=(BY_ID_MSG,), title="[Group] Clannad After Story - 01-24 [1080p]",
-                 series_title="Clannad"):
+                 series_title="Clannad", episode_id=101):
     return {
         "id": hash((download_id, title)) & 0xFFFF,
         "downloadId": download_id,
         "seriesId": series_id,
+        "episodeId": episode_id,
         "series": {"id": series_id, "title": series_title},
         "title": title,
         "trackedDownloadState": state,

@@ -48,7 +48,7 @@ class FakeSonarrHTTP(BaseHTTPRequestHandler):
         if url.path == "/api/v3/queue":
             page = int(q["page"][0])
             # 3 records, 2 per page: exercises pagination.
-            recs = [queue_record("A", title="ep1"), queue_record("A", title="ep2"),
+            recs = [queue_record("A", title="ep1", episode_id=101), queue_record("A", title="ep2", episode_id=102),
                     queue_record("B", state="downloading")]
             size = int(q["pageSize"][0])
             return self._send(200, {"page": page, "totalRecords": len(recs),

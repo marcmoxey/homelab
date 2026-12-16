@@ -38,6 +38,10 @@ class DownloadPlan:
     eligible: bool = False
     skip_reason: str = ""
     files: list[FileDecision] = field(default_factory=list)
+    # Episodes the queue says this download is for. Sonarr's manualimport can
+    # return every file in the download's folder; only these episodes count.
+    expected_episode_ids: set[int] = field(default_factory=set)
+    outside_files: int = 0  # files Sonarr offered for other episodes, ignored
 
     @property
     def importable_files(self) -> list[FileDecision]:
@@ -90,10 +94,13 @@ def plan_download(download_id: str, records: list[dict], match: re.Pattern[str])
         series_id=first.get("seriesId"),
         series_title=series.get("title", "unknown series"),
         messages=messages,
+        expected_episode_ids={r["episodeId"] for r in records if r.get("episodeId")},
     )
 
     if len(series_ids) != 1 or plan.series_id is None:
         plan.skip_reason = "queue doesn't name exactly one series for this download"
+    elif not plan.expected_episode_ids:
+        plan.skip_reason = "queue doesn't say which episodes this download is for"
     elif not any(match.search(m) for m in messages):
         plan.skip_reason = "block reason not on the allow list: " + ("; ".join(messages) or "(none)")
     else:
@@ -108,6 +115,11 @@ def decide_files(plan: DownloadPlan, candidates: list[dict], allow_partial: bool
     series and at least one episode, and raised no rejection. By default the
     whole download is all-or-nothing: if any video file is doubtful, nothing
     is imported and a human looks at it.
+
+    Sonarr may also offer files for *other* episodes (when the download sits in
+    a shared folder, it returns the whole folder). A file whose episodes aren't
+    all ones the queue lists for this download is not ours: it is ignored, not
+    imported, and doesn't count against the all-or-nothing rule.
     """
     claimed: set[int] = set()
     for c in candidates:
@@ -117,6 +129,9 @@ def decide_files(plan: DownloadPlan, candidates: list[dict], allow_partial: bool
         rejections = [r.get("reason", "?") for r in c.get("rejections") or []]
         episode_ids = [e["id"] for e in episodes if "id" in e]
 
+        if episode_ids and not set(episode_ids) <= plan.expected_episode_ids:
+            plan.outside_files += 1
+            continue
         if series.get("id") != plan.series_id:
             plan.files.append(FileDecision(path, False, "not matched to the expected series"))
         elif not episode_ids:
@@ -132,9 +147,15 @@ def decide_files(plan: DownloadPlan, candidates: list[dict], allow_partial: bool
     if not plan.files:
         plan.eligible = False
         plan.skip_reason = "Sonarr found no importable files for this download"
+        if plan.outside_files:
+            plan.skip_reason += f" ({plan.outside_files} file(s) in its folder are for other episodes)"
     elif not plan.importable_files:
         plan.eligible = False
         plan.skip_reason = "no file matched cleanly"
+    elif claimed != plan.expected_episode_ids and not allow_partial:
+        missing = len(plan.expected_episode_ids - claimed)
+        plan.eligible = False
+        plan.skip_reason = f"{missing} of {len(plan.expected_episode_ids)} expected episode(s) have no clean file (use --allow-partial to import the rest)"
     elif len(plan.importable_files) < len(plan.files) and not allow_partial:
         bad = len(plan.files) - len(plan.importable_files)
         plan.eligible = False

@@ -171,6 +171,8 @@ def run_once(
 
         summary.eligible += 1
         files = [f.payload for f in plan.importable_files if f.payload]
+        if plan.outside_files:
+            log.info("    ignored %d other file(s) in its folder (not episodes of this download)", plan.outside_files)
         for f in plan.importable_files:
             log.info("    %s -> episode ids %s", Path(f.path).name, f.payload.get("episodeIds") if f.payload else "?")
 

@@ -28,7 +28,7 @@ def no_sleep(_):
 
 def clean_setup():
     return FakeSonarr(
-        queue=[queue_record("A", title="ep1"), queue_record("A", title="ep2")],
+        queue=[queue_record("A", title="ep1", episode_id=101), queue_record("A", title="ep2", episode_id=102)],
         candidates={"A": [candidate("/d/e01.mkv", episode_ids=[101]), candidate("/d/e02.mkv", episode_ids=[102])]},
     )
 

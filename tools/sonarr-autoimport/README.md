@@ -18,6 +18,9 @@ It imports a download only when all of these are true:
 - the block message matches `MATCH_REGEX` (default: `matched to series by ID`)
 - the download belongs to exactly one series
 - every video file Sonarr offers is matched to that series and at least one episode, with **no rejections** (sample, not an upgrade, etc.) and no two files claiming the same episode
+- **every episode the queue lists for the download has exactly one clean file**, and only those files are sent
+
+Sonarr's file list for a download can include **other downloads' files**: when a download sits directly in a shared folder, Sonarr returns everything in that folder. A file for an episode this download isn't queued for is ignored (`ignored N other file(s) in its folder`), never imported. Found in dry run on 2026-12-16: one Full-Time Magister episode came back as `would import 52 file(s)`.
 
 If anything is off, it skips the download, logs why, and (with ntfy set) sends one notification. Blocks for other reasons ("Not an upgrade", "No files found", …) are left alone.
 
