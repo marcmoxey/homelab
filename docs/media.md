@@ -71,7 +71,7 @@ friend → watch.<your-domain>
 | DNS | Cloudflare: A records `watch` and `request` → home public IP | **DNS only (grey cloud).** Proxying (orange) is against Cloudflare's terms for video streaming. Records are managed by the DDNS container — don't edit them by hand |
 | Dynamic IP | `nas/ddns` stack: `cloudflare-ddns` container (favonia/cloudflare-ddns) | Checks the public IP every 5 min and updates both A records when it changes. Runs as UID 1000, read-only, no capabilities |
 | DDNS token | Cloudflare API token `nas-ddns-<domain-name>` | Scope: **Zone → DNS → Edit on `<your-domain>` only**. Stored in Vaultwarden and `nas/ddns/.env` (git-ignored). If leaked: Cloudflare → My Profile → API Tokens → Roll, update `.env`, `docker compose up -d` |
-| Minecraft | TP-Link router DDNS `marcshomeserever.tplinkdns.com` | Separate; still used by Minecraft players. Not part of the media path |
+| Minecraft | TP-Link router DDNS `<tplink-name>.tplinkdns.com` (real name: router admin page → DDNS) | Separate; still used by Minecraft players. Not part of the media path |
 | Port forwards | TP-Link router → NAT Forwarding → Virtual Servers | 80/TCP and 443/TCP+UDP → `192.168.0.231`. Plus 25565 for Minecraft. **Nothing else** |
 | Reverse proxy | Caddy (`nas/media/caddy/Caddyfile`) | Only the two hostnames above are configured; any other name or bare IP gets nothing |
 | Certificates | Let's Encrypt via Caddy, stored in `/opt/appdata/media/caddy/data` | Renewed automatically; `CertExpiringSoon` alerts at < 14 days |
