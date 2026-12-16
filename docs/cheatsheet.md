@@ -1,6 +1,6 @@
 # Homelab Command Cheat Sheet
 
-Last updated: 2026-11-20
+Last updated: 2026-12-16
 
 ## Golden rules
 
@@ -138,6 +138,7 @@ All from `/opt/stacks/monitoring` on the Beelink. Alerts reach the phone via Ale
 
 | Command | What it does |
 | --- | --- |
+| `curl -sS http://100.66.160.124:9090/api/v1/query --data-urlencode 'query=probe_success' \| jq -r '.data.result[] \| "\(.metric.service)\t\(.value[1])"' \| sort` | **Is everything up?** Every probed service, internal and public, 1 = up. Prometheus only listens on the Beelink's Tailscale IP, not localhost |
 | `docker exec prometheus promtool check config /etc/prometheus/prometheus.yml` | Validate config **and** rule files. Run before every restart |
 | `docker compose restart prometheus` | Load new config/rules (only after SUCCESS) |
 | `docker exec prometheus wget -qO- "http://blackbox:9115/probe?target=URL&module=http_2xx&debug=true"` | See exactly what a probe sees and why it fails |
