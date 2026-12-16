@@ -78,7 +78,7 @@ friend → watch.<your-domain>
 | Home devices | Pi-hole local DNS: both names → `192.168.0.231` | Avoids hairpin NAT; home traffic goes straight to the NAS |
 
 **App settings for the proxy**
-- Jellyfin → Networking: Known proxies `caddy`; Published Server URI `https://watch.<your-domain>`
+- Jellyfin → Networking: Known proxies `caddy`; Published Server URI `https://watch.<your-domain>`. This does **not** control Moonfin's watch party links; those come from Moonbase's Public Server URL (see **Moonfin**)
   (with "use same URI for internal and external" on); LAN networks `192.168.0.0/24, 100.64.0.0/10`;
   internet streaming bitrate limit ~20 Mbps; auto discovery off; Jellyfin's own HTTPS off (Caddy does TLS).
 - Seerr → General: Application URL `https://request.<your-domain>`; Enable Proxy Support on;
@@ -389,7 +389,17 @@ Rules: only plugins with builds for the running Jellyfin version (12.x); back up
 - Recommended client for friends. Native app, so it uses its own JSON themes, not the web CSS.
 - Settings: `/opt/appdata/media/jellyfin/data/plugins/configurations/Moonfin.Server.xml`; data (themes, messages, synced settings): `.../configurations/Moonfin/`. Both in restic.
 - Seerr: `http://seerr:5055`, no API key. Moonbase keeps a Seerr **admin** session (`mmoxey`) for the Calendar and webhooks. If they break, sign in again at `/Moonfin/Web/` from home or Tailscale, then **Re-provision webhook**.
-- Webhook: Seerr → Jellyfin, provisioned (request and issue events). Moonbase builds the webhook URL from **Web Client → Public Server URL**, set to `http://jellyfin:8096` (Docker network). Don't use the public `watch.` URL: Seerr can't reach it reliably from inside Docker and webhook tests hang. After changing it, click **Re-provision webhook** and check `docker logs jellyfin | grep "Registered Moonfin webhook"`.
+- **Public Server URL** (Moonbase → Web Client): `https://watch.<your-domain>`. Moonbase uses it for two things: the **Seerr webhook** URL (Seerr → Jellyfin) and **watch party invite links** (friends on the internet). Both need the public URL to work, and that only works from inside Docker because of the Caddy network alias (next bullet).
+  - Dec 13 it was `http://jellyfin:8096`: the webhook worked, but invite links came out as `http://jellyfin:8096/Moonfin/Party/<code>`, which nobody outside can open. Dec 16 switched to the public URL plus the alias.
+  - After changing it: **Re-provision webhook**, check `docker logs jellyfin | grep "Registered Moonfin webhook"`, then make a test party and check **Copy invite link** starts with `https://watch.`.
+- **Caddy network alias** (`nas/media/compose.yml`, caddy → `networks.default.aliases: watch.${DOMAIN}`): containers on `media_default` resolve `watch.<your-domain>` to Caddy's Docker IP (172.x) instead of asking Pi-hole. Pi-hole answers the NAS LAN IP, which containers can't reliably reach, so before the alias Seerr's requests to the public URL hung. The certificate is the real one, so HTTPS just works. Check:
+  ```bash
+  cd /opt/stacks/nas/media && source <(grep '^DOMAIN=' .env)
+  docker exec seerr getent hosts "watch.$DOMAIN"                     # 172.x, not 192.168.0.231
+  docker exec seerr wget -T 10 -qO- "https://watch.$DOMAIN/health"   # Healthy
+  ```
+  `${DOMAIN}` needs the `$`: `watch.{DOMAIN}` passes Compose's config check but creates an alias that is literally `watch.{DOMAIN}`. Confirm with `docker compose config caddy | grep -A3 aliases`.
+- Watch party: **Copy invite link** opens a page on `watch.` with **Open in Moonfin**. That button is a deep link: it does nothing on a PC without the app (expected). Fallback that always works: Moonfin → Watch Parties → enter the room code. Friends need Moonfin and a Jellyfin account (Wizarr invite).
 - Request downloaded and in Jellyfin but still "Requested" (no Discord/Moonfin notice): Seerr only marks it Available after its **Jellyfin Recently Added Scan**. Seerr → Settings → Jobs & Cache → Run Now.
 - Push relay (hosted Moonfin relay): on. Phone pushes for requests and "Open" messages; sends notification text to Moonfin's relay. Off = in-app only.
 - Known issue (Dec 2026): the iOS app (3.1.1, App Store) never registers its push token (`POST /Moonfin/Notifications/Register` never sent; screen shows "Device Push: Not registered"). Reported to Moonfin. In-app banners and Discord still work.

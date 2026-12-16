@@ -98,21 +98,62 @@ docker stats --no-stream
 
 ## Backups & restore
 - Script: `nas/gameservers/minecraft/backup.sh` (scheduled by Ansible: `ansible/roles/nas/tasks/main.yml`)
-- Hourly: keep 24 → `/opt/backups/minecraft/prominence2/hourly/`
-- Daily 4:30 AM: keep 7 → `/opt/backups/minecraft/prominence2/daily/`
+- Hourly, on the hour: keep 24 → `/tank/backups/minecraft/prominence2/hourly/`
+- Daily 4:00 AM: keep 7 → `/tank/backups/minecraft/prominence2/daily/`
+- Names: `prominence2_<hourly|daily>_YYYY-MM-DD_HH-MM-SS.tar.gz`, about 2.8 GB each (Dec 2026)
 - Log: `/home/mmoxey/mc-backup.log`
 - Restore test 2026-11-18: archive unpacks cleanly, world 418 MB ✅
+- 2026-12-16: one player's inventory restored from the 02:00 hourly (steps below)
 
-### Restore the world
+### First: freeze the backups you might need
+Every hour the oldest hourly is deleted. Before deciding anything, copy the candidates somewhere rotation can't reach:
+```bash
+sudo mkdir -p /tank/backups/minecraft/hold
+sudo cp -a /tank/backups/minecraft/prominence2/hourly/*_2026-12-16_0[0-2]-* /tank/backups/minecraft/hold/   # adjust the date/hours
+ls -lh /tank/backups/minecraft/hold/
+```
+Pick the **newest backup from before the damage**. When did it happen? Check the server log (times only, no dates; older days are in `logs/YYYY-MM-DD-N.log.gz`):
+```bash
+cd /opt/appdata/minecraft/prominence/logs
+zgrep -hE "joined the game|left the game|issued server command" 2026-12-1*-*.log.gz latest.log | tail -40
+```
+Delete `hold/` when you're done (it gets big: 14 backups ≈ 39 GB).
+
+### Restore one player (inventory wiped, `/clear`, lost items)
+A player's inventory, armor, ender chest, mod slots (Curios etc.) and position live in one file, `world/playerdata/<uuid>.dat`. Restoring only that file means **nobody else loses progress**.
+```bash
+U=$(jq -r '.[] | select(.name=="PLAYERNAME") | .uuid' /opt/appdata/minecraft/prominence/usercache.json); echo "$U"
+B=/tank/backups/minecraft/hold/<backup>.tar.gz
+tar -tzf "$B" | grep "playerdata/$U.dat$"      # prints the path inside the archive, e.g. ./world/playerdata/<uuid>.dat
+```
+The name is case-sensitive. `jq -r '.[].name' …/usercache.json` lists them. Then:
+```bash
+cd /opt/stacks/nas/gameservers/minecraft
+docker compose stop prominence2                # the player must be offline or the server overwrites the file
+D=/opt/appdata/minecraft/prominence
+F=./world/playerdata/<uuid>.dat                # the exact path tar printed
+sudo cp "$D/$F" "$D/$F.before-restore-$(date +%F)"
+sudo tar -xzf "$B" -C "$D" "$F"                # ~1 min: tar reads the whole archive for one file
+ls -l "$D/$F"                                  # timestamp = the backup's time
+docker compose start prominence2
+```
+They log back in where they stood at backup time. Anything they picked up after the backup is gone. Undo: stop, copy `.before-restore-…` back over the `.dat`, start.
+
+### Restore the whole world (griefing, corruption, broken chunks)
+Everyone goes back to the backup time. Tell people first.
 1. `docker compose stop prominence2`
-2. `mv /opt/appdata/minecraft/prominence /opt/appdata/minecraft/prominence.broken`
-3. `mkdir /opt/appdata/minecraft/prominence`
-4. `tar -xzf <backup>.tar.gz -C /opt/appdata/minecraft/prominence`
+2. `sudo mv /opt/appdata/minecraft/prominence /opt/appdata/minecraft/prominence.broken-$(date +%F)` (kept, not deleted, so you can swap back)
+3. `sudo mkdir /opt/appdata/minecraft/prominence`
+4. `sudo tar -xzf <backup>.tar.gz -C /opt/appdata/minecraft/prominence`
 5. `docker compose start prominence2` → wait for `Done` → join and check
+6. A few days later, when nobody has complained: `sudo rm -r /opt/appdata/minecraft/prominence.broken-*`
+
+**Who did it:** with a whitelist, it was someone on it, and `/clear` needs op. Check the `issued server command` lines above and `ops.json`.
 
 ## History
 
 | Date | What happened | Detect | Down for | Postmortem |
 |---|---|---|---|---|
+| 2026-12-16 | A player's inventory was wiped with `/clear` at 02:43; restored their playerdata file from the 02:00 hourly (not a server outage) | Player reported it | n/a | None |
 | 2026-11-18 | Drill: `stop prominence2` → alert → `start` → resolved (full checklist) | ~2–3 min | ~5 min (est.) | None (drill went to plan) |
 | 2026-11-17 | Drill: stopped `prominence2` on purpose; not restarted afterwards | ~3–4 min | ~9 h | `docs/postmortems/2026-11-17-minecraft-down-drill.md` |
