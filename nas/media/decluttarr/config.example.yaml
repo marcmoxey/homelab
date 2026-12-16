@@ -28,7 +28,8 @@ instances:
 download_clients:
   qbittorrent:
     - base_url: http://gluetun:8090
-      api_key: <set-me>
+      username: <set-me>
+      password: <set-me>
   sabnzbd:
     - base_url: http://sabnzbd:8080
       api_key: <set-me>

@@ -122,7 +122,7 @@ services:
   
 
   decluttarr:
-    image: ghcr.io/manimatter/decluttarr:latest
+    image: ghcr.io/manimatter/decluttarr:v2.2.0
     container_name: decluttarr
     restart: unless-stopped
     depends_on: [sonarr, radarr]
