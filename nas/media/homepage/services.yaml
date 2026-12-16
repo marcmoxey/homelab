@@ -4,6 +4,10 @@
 # API keys come from nas/media/.env via {{HOMEPAGE_VAR_...}}; never put keys here.
 
 - Watch:
+    - Moonfin:
+        icon: jellyfin.png
+        href: http://nas:8096/Moonfin/Web/
+        description: Moonfin web
     - Jellyfin:
         icon: jellyfin.png
         href: http://nas:8096
@@ -79,3 +83,10 @@
           type: qbittorrent
           url: http://gluetun:8090      # qBittorrent lives in gluetun's network
           key: "{{HOMEPAGE_VAR_QBIT_KEY}}"
+
+- Read & Listen:
+    - Navidrome:
+        icon: navidrome.png
+        href: http://nas:4533
+        description: Music
+        siteMonitor: http://navidrome:4533/ping
