@@ -316,6 +316,7 @@ services:
     depends_on:
       - sonarr
     environment:
+      MATCH_REGEX: ${AUTOIMPORT_MATCH_REGEX:-matched to series by ID}
       SONARR_URL: http://sonarr:8989
       SONARR_API_KEY: ${SONARR_AUTOIMPORT_KEY:?set SONARR_AUTOIMPORT_KEY in .env}
       APPLY: ${AUTOIMPORT_APPLY:-false}          # dry run until you flip this to true
