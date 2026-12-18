@@ -112,6 +112,9 @@ CrowdSec engine ← reads Caddy JSON access logs + Jellyfin log_*.log ← + comm
 | Detection packs | `crowdsecurity/caddy` (+ base HTTP scenarios), `crowdsecurity/http-cve`, `LePresidente/jellyfin` (failed logins) |
 | What it reads | `nas/media/crowdsec/acquis.yaml`: `/var/log/caddy/*.log` (type caddy), `/var/log/jellyfin/log_*.log` (type jellyfin) |
 | Never banned | `nas/media/crowdsec/whitelist.yaml`: `192.168.0.0/24` (home) and `100.64.0.0/10` (Tailscale) |
+| App-traffic whitelists | `seerr-api-whitelist.yaml` (Seerr 401/403 bursts), `jellyfin-attachments-whitelist.yaml`, `moonfin-whitelist.yaml` (`/Moonfin/…` and `/Items/*/Images/` on `watch.`), plus the hub's `crowdsecurity/jellyfin-whitelist` |
+| Ban rules | `nas/media/crowdsec/profiles.yaml`: **1 h** bans, every ban → ntfy |
+| Ban notifications | `/opt/appdata/media/crowdsec/config/notifications/ntfy.yaml` (has the ntfy token, chmod 600, not in Git); example `nas/media/crowdsec/ntfy.yaml.example`. ntfy user `crowdsec`, write-only on `homelab-alerts` |
 | Bouncer | Caddy built with `github.com/hslatman/caddy-crowdsec-bouncer/http` (`nas/media/caddy/Dockerfile`), `route { crowdsec … }` in each site |
 | Key | `CROWDSEC_CADDY_KEY` in `nas/media/.env` + Vaultwarden (`cscli bouncers add caddy-bouncer` shows it once) |
 | Caddy logs | JSON, `/opt/appdata/media/caddy/logs/access.log`, rotated at 50 MiB × 5 |
@@ -131,6 +134,27 @@ docker exec crowdsec cscli metrics show acquisition          # are both logs bei
 ```
 
 Verified 2026-11-21: a test ban on a phone's cellular IP returned 403 at Caddy; unban restored access.
+
+### A friend got banned (false positive)
+The push message says the scenario, IP and provider. Unban first, then find what triggered it:
+```bash
+docker exec crowdsec cscli decisions list                    # note the ID(s): one IP can have two bans
+docker exec crowdsec cscli decisions delete --id <ID>
+docker exec crowdsec cscli alerts inspect <alert ID> -d | sed -n '1,60p'   # Context → target_uri, user_agent
+```
+If the paths are a media app's normal API calls (200s in a burst, 404s on artwork), add them to a
+whitelist in `nas/media/crowdsec/` (scoped to `watch.` and to those paths only), mount it in
+`compose.yml`, and `docker compose up -d crowdsec`. Never whitelist a whole friend's IP: home IPs change.
+
+2026-12-18: Moonfin browsing Discover (`/Moonfin/Seerr/Api/…`, 49 requests in 4 s, all 200) banned a
+friend under `http-crawl-non_statics` and `http-probing` → `moonfin-whitelist.yaml`.
+
+Optional: `cscli simulation enable crowdsecurity/http-crawl-non_statics` keeps that scenario alerting
+but never banning (state in `/opt/appdata/media/crowdsec/config/simulation.yaml`). Never
+`--global`, which stops all bans.
+
+**Don't paste raw Caddy logs anywhere:** stream URLs carry `ApiKey=` and `X-Emby-Token`. If one
+leaks, Jellyfin → Dashboard → Devices → delete that device (signs it out, kills the token).
 
 ## Monitoring
 

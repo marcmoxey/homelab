@@ -1,0 +1,10 @@
+name: marc/moonfin-whitelist
+description: "Jellyfin/Moonfin apps on watch.: bursts of authenticated API and artwork calls look like crawling/probing"
+whitelist:
+  reason: "jellyfin/moonfin app traffic"
+  expression:
+    # Moonfin's Seerr proxy and plugin API (needs a Jellyfin login). 2026-12-18: a friend was banned
+    # twice (http-crawl-non_statics, http-probing) for 49 requests in 4 s while browsing Discover.
+    - evt.Meta.target_fqdn startsWith 'watch.' && evt.Meta.http_path startsWith '/Moonfin/'
+    # poster/artwork requests, which 404 when art is missing
+    - evt.Meta.target_fqdn startsWith 'watch.' && evt.Meta.http_path matches '^/Items/[^/]+/Images/'

@@ -1,0 +1,21 @@
+# Mounted read-only at /etc/crowdsec/profiles.yaml. Profiles are checked top to bottom;
+# on_success: break stops at the first match, so settings for IP bans go in the FIRST block.
+name: default_ip_remediation
+filters:
+ - Alert.Remediation == true && Alert.GetScope() == "Ip"
+decisions:
+ - type: ban
+   duration: 1h            # short: a friend caught by mistake is locked out at most an hour
+notifications:             # plural, or CrowdSec won't start ("field notification not found")
+  - ntfy                   # notifications/ntfy.yaml (token, not in Git); example in ntfy.yaml.example
+on_success: break
+---
+name: default_range_remediation
+filters:
+ - Alert.Remediation == true && Alert.GetScope() == "Range"
+decisions:
+ - type: ban
+   duration: 1h
+notifications:
+  - ntfy
+on_success: break

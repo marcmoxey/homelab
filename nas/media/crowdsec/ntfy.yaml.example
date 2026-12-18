@@ -1,0 +1,20 @@
+# Copy to /opt/appdata/media/crowdsec/config/notifications/ntfy.yaml (sudo, chmod 600).
+# Token: on the Beelink, a write-only ntfy user just for CrowdSec:
+#   docker exec -it ntfy ntfy user add crowdsec
+#   docker exec ntfy ntfy access crowdsec homelab-alerts write-only
+#   docker exec ntfy ntfy token add crowdsec
+# Test: docker exec crowdsec cscli notifications test ntfy   (403 = token missing or wrong)
+type: http
+name: ntfy
+log_level: info
+format: |
+  {{range .}}{{.Scenario}} -> {{.Source.Value}} ({{.Source.AsName}}), ban {{range .Decisions}}{{.Duration}}{{end}}
+  Unban: cscli decisions delete --ip {{.Source.Value}}
+  {{end}}
+url: http://100.66.160.124:8080/homelab-alerts
+method: POST
+headers:
+  Title: "CrowdSec ban"
+  Tags: "shield"
+  Priority: "high"
+  Authorization: "Bearer <ntfy token for the crowdsec user>"
