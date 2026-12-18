@@ -48,7 +48,7 @@ Anime releases with `.ass` subtitles embed dozens to hundreds of font files in t
 | 1 | Whitelist parser `marc/jellyfin-attachments-whitelist` for `^/Videos/[^/]+/[^/]+/(Attachments\|Subtitles)/` (`nas/media/crowdsec/`) | Prevent | ✅ Done |
 | 2 | Pi-hole local DNS records for the public hostnames → NAS LAN IP, so home traffic arrives from LAN addresses | Prevent | ✅ Done |
 | 3 | Keep UptimeRobot on every public hostname, since home probes now resolve locally | Detect | ✅ Done |
-| 4 | Alert when CrowdSec bans an IP that is mine (home IP, Tailscale range) | Detect | ⬜ To do |
+| 4 | Alert when CrowdSec bans an IP that is mine (home IP, Tailscale range) | Detect | ✅ Done 2026-12-18: every ban goes to ntfy ([postmortem #8](2026-12-18-crowdsec-banned-friend.md)) |
 
 ## Links
 
