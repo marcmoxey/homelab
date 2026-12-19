@@ -101,7 +101,7 @@ groups:
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/minecraft-down.md"
 
       - alert: ServiceDown            # any blackbox-probed web app; replaces BookStackDown
-        expr: probe_success == 0
+        expr: probe_success{job!="blackbox-dns"} == 0   # DNS probes have their own PiholeDown/AllDNSDown
         for: 2m
         labels:
           severity: "{{ $labels.severity }}"
@@ -127,7 +127,7 @@ groups:
           severity: warning
         annotations:
           summary: "Pi-hole {{ $labels.service }} not answering DNS (or local records missing)"
-          runbook: "docs/runbooks/pihole-down.md"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/pihole-down.md"
       - alert: AllDNSDown
         expr: max(probe_success{job="blackbox-dns"}) == 0
         for: 1m
@@ -135,4 +135,4 @@ groups:
           severity: critical
         annotations:
           summary: "Both Pi-holes down: home DNS is out"
-          runbook: "docs/runbooks/pihole-down.md"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/pihole-down.md"
