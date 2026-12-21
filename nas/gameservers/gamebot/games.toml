@@ -1,0 +1,45 @@
+# Game servers gamebot knows about. Only containers listed here can be started
+# or stopped, by the bot or anyone else. ${VARS} come from .env (never put the
+# real domain here).
+#
+# query:   minecraft (server list ping) | a2s (Steam query, UDP) | palworld (REST API)
+# host:    host.docker.internal = the NAS itself, so published ports work for any game
+# managed: true  = gamebot stops it after idle_minutes with nobody on
+#          false = something else stops it (mc-router for Minecraft); gamebot only
+#                  shows status and starts it
+
+[defaults]
+idle_minutes = 30
+startup_grace_minutes = 10      # a modpack can take minutes to answer after boot
+stop_timeout_seconds = 120      # docker stop -t: time to save before it's killed
+
+[[game]]
+name = "prominence"
+title = "Prominence II (Minecraft)"
+container = "prominence2"
+query = "minecraft"
+host = "host.docker.internal"   # through mc-router on :25565
+port = 25565
+managed = false                 # mc-router already sleeps it after 30 min
+join = "${MC_JOIN}"
+
+# Examples for later (uncomment when the server exists):
+#
+# [[game]]
+# name = "palworld"
+# title = "Palworld"
+# container = "palworld"
+# query = "palworld"
+# host = "host.docker.internal"
+# port = 8212                    # REST API port, not the game port (8211/udp)
+# password_env = "PALWORLD_ADMIN_PASSWORD"
+# join = "${PALWORLD_JOIN}"
+#
+# [[game]]
+# name = "valheim"
+# title = "Valheim"
+# container = "valheim"
+# query = "a2s"
+# host = "host.docker.internal"
+# port = 2457                    # Valheim answers Steam queries on game port + 1
+# join = "${VALHEIM_JOIN}"

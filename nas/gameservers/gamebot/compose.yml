@@ -1,0 +1,68 @@
+# gamebot: Discord /ping, /status and /start for the game servers, plus an idle stopper.
+# Code: tools/gamebot. Games: ./games.toml. Secrets: ./.env (see .env.example).
+#
+#   Discord ──► bot ──(token)──► manager ──► socket-proxy ──► Docker (start/stop/inspect only)
+#                                       └──► game servers (player counts, via host.docker.internal)
+
+services:
+  socket-proxy:                 # the only thing that touches the Docker socket
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: gamebot-socket-proxy
+    environment:
+      CONTAINERS: 1             # GET /containers/... (inspect state)
+      ALLOW_START: 1            # POST /containers/{id}/start
+      ALLOW_STOP: 1             # POST /containers/{id}/stop
+      POST: 0                   # everything else that writes (create, exec, delete...) is refused
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker]          # internal network: only the manager can reach it, no ports published
+    restart: unless-stopped
+
+  manager:
+    build: ../../../tools/gamebot
+    image: gamebot:local
+    container_name: gamebot-manager
+    command: ["manager"]
+    environment:
+      GAMEBOT_TOKEN: ${GAMEBOT_TOKEN:?set GAMEBOT_TOKEN in .env}
+      DOCKER_URL: http://socket-proxy:2375
+      INTERVAL: "60"                       # seconds between checks
+      MC_JOIN: ${MC_JOIN:?set MC_JOIN in .env}
+      TZ: America/New_York
+    volumes:
+      - ./games.toml:/config/games.toml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach game ports published on the NAS
+    ports:
+      - "100.105.219.6:9151:8080"             # Tailscale only: Prometheus scrapes /metrics
+    networks: [docker, default]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=5).status == 200 else 1)"]
+      interval: 1m
+      timeout: 10s
+      start_period: 2m
+    depends_on: [socket-proxy]
+    restart: unless-stopped
+
+  bot:
+    image: gamebot:local                      # same image, different command
+    container_name: gamebot-bot
+    command: ["bot"]
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?set DISCORD_TOKEN in .env}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:?set DISCORD_GUILD_ID in .env}
+      DISCORD_ROLE_ID: ${DISCORD_ROLE_ID:?set DISCORD_ROLE_ID in .env}
+      GAMEBOT_TOKEN: ${GAMEBOT_TOKEN:?set GAMEBOT_TOKEN in .env}
+      MANAGER_URL: http://manager:8080
+      COOLDOWN_SECONDS: "60"
+      TZ: America/New_York
+    # No ports: it connects out to Discord, nothing connects in.
+    networks: [default]
+    depends_on:
+      manager:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  docker:
+    internal: true              # no internet, no host access: just manager <-> socket-proxy

@@ -41,6 +41,10 @@ scrape_configs:
     static_configs:
       - targets: ["100.105.219.6:9150"]
 
+  - job_name: gamebot            # game server idle stopper + Discord bot backend (nas/gameservers/gamebot)
+    static_configs:
+      - targets: ["100.105.219.6:9151"]
+
   - job_name: cadvisor
     static_configs:
       - targets: ["100.105.219.6:8081"]
