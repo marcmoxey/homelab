@@ -3,14 +3,21 @@ import os
 from dotenv import load_dotenv
 import discord
 from discord import app_commands
+import sys
+
+
+def need(name):
+  value = os.getenv(name) # get .env 
+  if not value:
+    sys,exit(f"{name} is not set (add it to  .env)")
+  return value
 
 # Loads variables from .env into the environment
 load_dotenv()
 
 # Set the discord token
-TOKEN = os.getenv("DISCORD_TOKEN")
-GUILD_ID = os.getenv("DISCORD_GUILD_ID")
-
+TOKEN = need("DISCORD_TOKEN")
+GUILD_ID = need("DISCORD_GUILD_ID")
 
 
 MY_GUILD = discord.Object(id=int(GUILD_ID))  
