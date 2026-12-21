@@ -22,6 +22,9 @@ GUILD_ID = need("DISCORD_GUILD_ID")
 
 MY_GUILD = discord.Object(id=int(GUILD_ID))  
 
+def main():
+  client.run(TOKEN)
+
 
 class MyClient(discord.Client):
     # Suppress error on the User attribute being None since it fills up later
@@ -69,4 +72,3 @@ async def status(interaction: discord.Interaction):
 
 
 
-client.run(TOKEN)
