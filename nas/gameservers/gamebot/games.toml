@@ -20,7 +20,7 @@ container = "prominence2"
 query = "minecraft"
 host = "host.docker.internal"   # through mc-router on :25565
 port = 25565
-managed = false                 # mc-router already sleeps it after 30 min
+managed = true               # mc-router already sleeps it after 30 min
 join = "${MC_JOIN}"
 
 # Examples for later (uncomment when the server exists):
