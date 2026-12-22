@@ -6,15 +6,19 @@
 
 services:
   socket-proxy:                 # the only thing that touches the Docker socket
-    image: tecnativa/docker-socket-proxy:v0.5.0
+    image: lscr.io/linuxserver/socket-proxy:3.4.10-r0-ls110
     container_name: gamebot-socket-proxy
     environment:
       CONTAINERS: 1             # GET /containers/... (inspect state)
       ALLOW_START: 1            # POST /containers/{id}/start
       ALLOW_STOP: 1             # POST /containers/{id}/stop
+      ALLOW_RESTARTS: 0
       POST: 0                   # everything else that writes (create, exec, delete...) is refused
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
     networks: [docker]          # internal network: only the manager can reach it, no ports published
     restart: unless-stopped
 
