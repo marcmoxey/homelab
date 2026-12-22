@@ -91,13 +91,22 @@ groups:
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/low-memory.md"
 
       # ---------- services ----------
-      - alert: MinecraftDown
-        expr: minecraft_status_healthy == 0
-        for: 2m
+      - alert: GameServerDown
+        expr: gamebot_status{status=~"unknown|missing"} == 1
+        for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "Minecraft server {{ $labels.server_host }} is not responding"
+          summary: "Game server  server {{ $labels.game }} is {{$label.status }} (running but not answering,orcontainer gone)"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/minecraft-down.md"
+
+      - alert: Gamebotdown
+        expr: up{job="gamebot"} == 0 or (time() - gamebot_last_poll_timestanp_seconds) > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "gamebot manager is down or stuck (no poll for 5m); game alerts are blind"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/minecraft-down.md"
 
       - alert: ServiceDown            # any blackbox-probed web app; replaces BookStackDown
