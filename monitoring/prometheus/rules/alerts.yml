@@ -97,10 +97,10 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Game server  server {{ $labels.game }} is {{$label.status }} (running but not answering,orcontainer gone)"
+          summary: "Game server {{ $labels.game }} is {{ $labels.status }} (running but not answering, or container gone)"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/minecraft-down.md"
 
-      - alert: Gamebotdown
+      - alert: GamebotDown
         expr: up{job="gamebot"} == 0 or (time() - gamebot_last_poll_timestanp_seconds) > 300
         for: 5m
         labels:
