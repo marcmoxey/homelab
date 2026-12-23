@@ -67,7 +67,7 @@
     - Houndarr:
         icon: mdi-dog-side
         href: http://nas:8877
-        siteMonitor: http://nas:8877
+        siteMonitor: http://houndarr:8877/api/health
         description: Missing-item search for Sonarr/Radarr
 - Downloads:
     - SABnzbd:
