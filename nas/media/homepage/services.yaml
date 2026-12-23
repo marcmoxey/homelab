@@ -7,6 +7,7 @@
     - Moonfin:
         icon: jellyfin.png
         href: http://nas:8096/Moonfin/Web/
+        siteMonitor: http://jellyfin:8096/Moonfin/Web/
         description: Moonfin web
     - Jellyfin:
         icon: jellyfin.png
@@ -63,7 +64,11 @@
           type: bazarr
           url: http://bazarr:6767
           key: "{{HOMEPAGE_VAR_BAZARR_KEY}}"
-
+    - Houndarr:
+        icon: mdi-dog-side
+        href: http://nas:8877
+        siteMonitor: http://nas:8877
+        description: Missing-item search for Sonarr/Radarr
 - Downloads:
     - SABnzbd:
         icon: sabnzbd.png
