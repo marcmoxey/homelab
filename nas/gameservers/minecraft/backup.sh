@@ -25,20 +25,40 @@ if ! flock -w 600 9; then
   exit 1
 fi
 
-# NEW: server must be running, or rcon fails.
-if ! docker ps --format '{{.Names}}' | grep -qx "$SERVER"; then
-  log "container ${SERVER} is not running; skipping"
-  exit 1
-fi
+hc_ping() {                                      # tell healthchecks.io this run is fine
+  local hc="$HOME/.mc-backup-hc-${MODE}"
+  [[ -f "$hc" ]] || return 0
+  curl -fsS -m 10 --retry 3 "$(cat "$hc")" >/dev/null || log "healthchecks ping failed"
+}
 
 mkdir -p "$DEST"
+# Leftovers from interrupted runs (Ctrl-C, reboot) never get rotated, so clear them.
+find "$DEST" -name '*.part' -mmin +60 -delete
 
-# Turn saving back on no matter how the script exits.
-trap 'rcon save-on >/dev/null 2>&1 || true' EXIT
+RUNNING=0
+docker ps --format '{{.Names}}' | grep -qx "$SERVER" && RUNNING=1
 
-log "start → ${FILE}"                           # NEW
-rcon save-off >/dev/null
-rcon save-all flush >/dev/null
+if (( ! RUNNING )); then
+  # Asleep (stopped by gamebot). The world can't change while it's stopped, so if
+  # the newest archive is from after it stopped, there is nothing new to save.
+  stopped_at="$(docker inspect -f '{{.State.FinishedAt}}' "$SERVER" 2>/dev/null || true)"
+  [[ -n "$stopped_at" ]] || { log "container ${SERVER} not found"; exit 1; }
+  stopped_epoch="$(date -d "$stopped_at" +%s)"
+  newest="$(ls -1t "$DEST"/"${SERVER}_${MODE}_"*.tar.gz 2>/dev/null | head -1 || true)"
+  if [[ -n "$newest" ]] && (( $(stat -c %Y "$newest") >= stopped_epoch )); then
+    log "asleep since $(date -d "$stopped_at" '+%F %T'); world unchanged since last backup, skipped"
+    hc_ping
+    exit 0
+  fi
+  log "asleep; taking one offline backup of the final world state"
+else
+  # Turn saving back on no matter how the script exits.
+  trap 'rcon save-on >/dev/null 2>&1 || true' EXIT
+  rcon save-off >/dev/null
+  rcon save-all flush >/dev/null
+fi
+
+log "start → ${FILE}"
 
 # Whole server folder minus things the image re-downloads or that aren't needed.
 tar -czf "${FILE}.part" -C "$SRC" \
@@ -49,7 +69,7 @@ tar -czf "${FILE}.part" -C "$SRC" \
     .                                           # CHANGED: whole folder, writes to .part first
 mv "${FILE}.part" "$FILE"                       # NEW: only a finished archive gets the real name
 
-rcon save-on >/dev/null
+(( RUNNING )) && rcon save-on >/dev/null
 
 # Keep only the newest $KEEP archives for this mode.
 ls -1t "$DEST"/"${SERVER}_${MODE}_"*.tar.gz 2>/dev/null \
@@ -58,8 +78,4 @@ ls -1t "$DEST"/"${SERVER}_${MODE}_"*.tar.gz 2>/dev/null \
 
 log "ok $(du -h "$FILE" | cut -f1) — $(ls -1 "$DEST"/*.tar.gz | wc -l)/${KEEP} kept"   # NEW
 
-# NEW (optional): ping healthchecks.io if ~/.mc-backup-hc-hourly or -daily exists.
-HC_FILE="$HOME/.mc-backup-hc-${MODE}"
-if [[ -f "$HC_FILE" ]]; then
-  curl -fsS -m 10 --retry 3 "$(cat "$HC_FILE")" >/dev/null || log "healthchecks ping failed"
-fi
+hc_ping
