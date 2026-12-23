@@ -131,6 +131,24 @@ services:
     volumes:
       - /opt/appdata/decluttarr/config.yaml:/app/config/config.yaml:ro
 
+  
+
+  houndarr:
+    image: ghcr.io/av1155/houndarr:v1.14.0
+    container_name: houndarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/media/houndarr:/data
+    ports:
+      - "192.168.0.231:8877:8877"
+      - "100.105.219.6:8877:8877"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+  
   whisper: 
     image: onerahmet/openai-whisper-asr-webservice:v2.0.1
     container_name: whisper
