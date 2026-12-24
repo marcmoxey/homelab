@@ -118,4 +118,13 @@
     hour: "4"
     job: "/opt/stacks/nas/gameservers/minecraft/backup.sh daily >> /home/{{ admin_user }}/mc-backup.log 2>&1"
 
+- name: CrowdSec stale bouncer prune (weekly)
+  ansible.builtin.cron:
+    name: crowdsec-bouncer-prune
+    user: "{{ admin_user }}"
+    minute: "0"
+    hour: "6"
+    weekday: "0"
+    job: "docker exec crowdsec cscli bouncers prune --duration 168h >/dev/null 2>&1"
+
 # Vaultwarden runs as ROOT only (above). It must not also be in the admin user's crontab.
