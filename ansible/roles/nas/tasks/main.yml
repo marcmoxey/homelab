@@ -76,6 +76,26 @@
   notify: Restart NUT
 # upsd.users and upsmon.conf contain passwords: restore those from Vaultwarden (DR runbook).
 
+# ---------- Fan sensors (MSI board: Nuvoton NCT6687) ----------
+# sensors-detect can't find the chip (kernel lockdown under Secure Boot), and the chip ID
+# isn't on nct6683's built-in list, so it needs force=1. node_exporter then exports
+# node_hwmon_fan_rpm; fan3 = the LSI 9400 cooler (alert: HBAFanStopped).
+- name: Fan sensor driver options
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/nct6683.conf
+    content: "options nct6683 force=1\n"
+    mode: "0644"
+
+- name: Load the fan sensor driver at boot
+  ansible.builtin.lineinfile:
+    path: /etc/modules
+    line: nct6683
+
+- name: Load the fan sensor driver now
+  ansible.builtin.command: modprobe nct6683
+  args:
+    creates: /sys/module/nct6683
+
 # ---------- Scheduled jobs (root) ----------
 # Each job gets a "#Ansible: <name>" marker, so re-running never duplicates it.
 - name: Vaultwarden nightly backup

@@ -72,6 +72,8 @@ To change one: edit the task, dry run, apply. To remove one: set `state: absent`
 - **Module defaults can silently change things.** `ansible.posix.mount` defaults to `passno: 0`, which would have turned off fsck for `/opt/appdata`. Set every field to match what's live.
 - **GPG-key tasks show `changed` in check mode** (the download can't be compared). Harmless.
 - **Read the `--diff` before applying.** A "changed" with no visible diff usually means owner/mode or comments only; confirm with `diff` on the real files.
+- **UFW doesn't protect Docker ports.** Docker's iptables rules run before UFW's, so a published port is reachable whatever UFW says. The real control is binding each port to a specific IP (LAN or Tailscale) in compose.
+- **`sensors-detect` finds no fan chip under Secure Boot** (`/dev/port: Operation not permitted`). Kernel drivers still load: the NAS uses `nct6683 force=1` (see the fan sensor tasks).
 
 ## Roles added Dec 2026 (postmortem #7)
 
