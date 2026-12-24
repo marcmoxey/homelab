@@ -10,3 +10,9 @@
 logs.db*
 # Covered by dumps/archives in /tank/backups instead of live copies
 /tank/backups/minecraft
+# /opt/stacks: code is in GitHub; we back it up for the .env secrets
+/opt/stacks/.git
+**/.venv
+**/__pycache__
+**/.ruff_cache
+**/.pytest_cache

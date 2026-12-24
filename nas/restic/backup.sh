@@ -6,7 +6,7 @@ ENV_FILE=/root/.restic.env           # repo URL, B2 key, password file (not in G
 HC_FILE=/root/.restic-hc             # healthchecks.io ping URL (not in Git)
 EXCLUDES=/opt/stacks/nas/restic/excludes.txt
 LOG=/var/log/restic-backup.log
-PATHS=(/tank/backups /tank/photos /tank/files /opt/appdata)
+PATHS=(/tank/backups /tank/photos /tank/files /opt/appdata /opt/stacks)
 OPTS=(-o s3.connections=2)           # gentle on B2 rate limits
 
 exec >>"$LOG" 2>&1
