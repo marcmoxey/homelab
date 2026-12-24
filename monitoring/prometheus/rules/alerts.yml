@@ -20,6 +20,16 @@ groups:
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/watchdog-down.md"
 
       # ---------- drives & pool ----------
+      - alert: HBAFanStopped
+        expr: |
+          (node_hwmon_fan_rpm{instance=~"100.105.219.6.*", sensor="fan3"} == 0)
+          or (absent(node_hwmon_fan_rpm{instance=~"100.105.219.6.*", sensor="fan3"})
+              and on() up{instance="100.105.219.6:9100"} == 1)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NAS HBA fan (fan3) stopped; the LSI 9400 runs hot without airflow"
       - alert: DriveHot
         expr: smartctl_device_temperature{temperature_type="current"} > 50
         for: 10m
