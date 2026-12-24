@@ -20,6 +20,24 @@ groups:
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/watchdog-down.md"
 
       # ---------- drives & pool ----------
+      - alert: HBAHot
+        expr: hba_roc_temperature_celsius > 60
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LSI 9400 chip at {{ $value }} °C (keep it under ~55): check fan3 and case airflow"
+
+      - alert: HBATempMissing
+        expr: |
+          (hba_storcli_success == 0)
+          or ((time() - node_textfile_mtime_seconds{instance=~"100.105.219.6.*", file=~".*hba.prom"}) > 300)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HBA temperature isn't being collected (storcli failing or the hba-temp cron stopped)"
+
       - alert: HBAFanStopped
         expr: |
           (node_hwmon_fan_rpm{instance=~"100.105.219.6.*", sensor="fan3"} == 0)

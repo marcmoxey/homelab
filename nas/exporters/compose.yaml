@@ -5,6 +5,7 @@ services:
     command:
       - '--path.rootfs=/host'
       - '--web.listen-address=100.105.219.6:9100'
+      - '--collector.textfile.directory=/host/var/lib/node_exporter/textfile'   # hba-temp.sh writes hba.prom here
     network_mode: host
     pid: host
     volumes:

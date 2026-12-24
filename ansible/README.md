@@ -63,6 +63,7 @@ Cron jobs live in `roles/nas/tasks/main.yml`, **not** in `crontab -e`. Each has 
 | restic-b2 | root | 05:00 daily |
 | minecraft-backup-hourly | mmoxey | every hour, :00 |
 | crowdsec-bouncer-prune | mmoxey | Sundays 06:00 (removes bouncers unseen for 7 days; never delete by name) |
+| hba-temp | root | every minute (storcli -> `/var/lib/node_exporter/textfile/hba.prom`) |
 
 To change one: edit the task, dry run, apply. To remove one: set `state: absent` on the task, run once, then delete the task.
 

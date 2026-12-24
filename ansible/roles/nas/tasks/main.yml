@@ -114,6 +114,21 @@
     hour: "5"
     job: "/opt/stacks/nas/restic/backup.sh"
 
+- name: Folder for node_exporter textfile metrics
+  ansible.builtin.file:
+    path: /var/lib/node_exporter/textfile
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: HBA chip temperature -> node_exporter (every minute; storcli needs root)
+  ansible.builtin.cron:
+    name: hba-temp
+    user: root
+    minute: "*"
+    job: "/opt/stacks/nas/exporters/hba-temp.sh >/dev/null 2>&1"
+
 # ---------- Scheduled jobs (admin user) ----------
 - name: BookStack nightly backup
   ansible.builtin.cron:
