@@ -117,10 +117,46 @@ Admin → *Directory* → *Users* → *Create* (username, name, email) → open 
 
 | Phase | App | Method | Status |
 |---|---|---|---|
-| 2 | Grafana (Beelink) | OIDC (native) | planned |
+| 2 | Grafana (Beelink) | OIDC (native), group `homelab-admins` only | ready (see below) |
 | 3 | Immich | OIDC (native) | planned |
 | 4 | Sonarr, Radarr, Prowlarr, SABnzbd, Houndarr | Forward auth via Caddy (embedded outpost), internal-only hostnames | planned |
 | 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | planned |
+
+## Phase 2: Grafana
+
+Grafana gets a **"Sign in with Authentik"** button. Only members of the Authentik group `homelab-admins` get in (as Admin); friends are refused twice: by Authentik (app bound to the group) and by Grafana (`ROLE_ATTRIBUTE_STRICT`). The local `admin` login stays as break-glass.
+
+### In Authentik (`http://nas:9000/if/admin/`)
+1. *Directory* → *Groups* → **Create** `homelab-admins` → *Users* tab → add yourself.
+2. *Applications* → *Applications* → **Create with provider**:
+   - Application: name `Grafana`, slug **`grafana`** (the sign-out URL uses it)
+   - Provider: **OAuth2/OpenID Connect**, authorization flow `default-provider-authorization-implicit-consent`
+   - Client type **Confidential**. Copy the **Client ID** and **Client Secret** now
+   - Redirect URI (Strict): **`http://100.66.160.124:3000/login/generic_oauth`**
+   - Scopes: `openid`, `email`, `profile` (profile carries the `groups` claim)
+   - Signing key: `authentik Self-signed Certificate`
+3. Open the new Grafana application → *Policy / Group / User Bindings* → **Bind existing group** → `homelab-admins`.
+4. *Application* settings → Launch URL `http://100.66.160.124:3000` (so it shows on your Authentik dashboard).
+
+### On the Beelink
+```bash
+cd /opt/stacks && git pull && cd monitoring
+nano .env      # add the four GRAFANA_* lines from .env.example; ENABLED=true; paste ID + secret
+docker compose config >/dev/null && echo OK
+docker compose up -d grafana          # `up`, not `restart`: restart doesn't re-read .env
+docker exec grafana wget -qO- "https://auth.$(grep ^DOMAIN= .env | cut -d= -f2)/-/health/live/" && echo "grafana -> authentik OK"
+```
+
+### Test
+1. Private window → `http://100.66.160.124:3000` → **Sign in with Authentik** → password + MFA → lands in Grafana as **Admin** (*Profile* shows the role).
+2. Log in as a test user **not** in `homelab-admins` → Authentik says *Permission denied*.
+3. Break-glass still works: the normal username/password form with `admin`.
+
+| Problem | Fix |
+|---|---|
+| `redirect_uri` mismatch | The URL you open Grafana with must match `GRAFANA_ROOT_URL` and the Strict redirect URI exactly |
+| `Login failed: role is empty` / user not authorized | User isn't in `homelab-admins`, or the `profile` scope is missing on the provider |
+| Grafana log: `dial tcp ... timeout` to the token URL | Beelink can't reach `192.168.0.231:443`: check the `wget` test above and Caddy |
 
 ## Upgrades
 
