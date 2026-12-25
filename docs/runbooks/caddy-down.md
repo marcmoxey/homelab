@@ -32,6 +32,7 @@ friend → watch.<your-domain>
 | DDNS | NAS, `nas/ddns/compose.yml` (container `cloudflare-ddns`) | Updates the A records (watch, request, music, invite, auth) every 5 min; token in `nas/ddns/.env` + Vaultwarden |
 | Port forwards | TP-Link router → NAT Forwarding → Virtual Servers | 80 TCP, 443 TCP+UDP → `192.168.0.231` |
 | Home shortcut | Pi-hole → Local DNS | All public names (incl. `auth`) → `192.168.0.231` |
+| Config changes | `nas/media/caddy/Caddyfile` (single-file bind mount) | After `git pull`/`git apply`: `docker compose restart caddy`. A `caddy reload` keeps reading the old file |
 
 ---
 

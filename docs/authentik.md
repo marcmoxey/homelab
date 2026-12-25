@@ -64,7 +64,9 @@ curl -fsS http://192.168.0.231:9000/-/health/ready/ && echo READY
 ```
 
 ### 5. Create the admin account (LAN only)
-Open **`http://192.168.0.231:9000/if/flow/initial-setup/`** (trailing slash matters). Set the email and a long password (from Vaultwarden). This creates the user `akadmin`.
+Open **`http://192.168.0.231:9000/`** in a private window. Since 2026.5 the root URL forwards to `/setup`, which starts the setup flow. **Don't** open `/if/flow/initial-setup/` directly (it answers *Request has been denied*) and **don't** use `ak changepassword` first (setup then never completes and `/` loops into a 500 error; the fix is wiping `/opt/appdata/authentik/postgres` and starting over).
+
+Set the email and a long password (from Vaultwarden). Leave **Base URL** at `http://192.168.0.231:9000` for now: the public name doesn't work yet, and setting it here can lock you out. It gets switched in step 7. This creates the user `akadmin`.
 
 ### 6. Harden before going public
 1. **Your MFA:** top right → *Settings* → *MFA Devices* → enroll **TOTP** (authenticator app) and, if you like, a **passkey**. Also create **static recovery tokens** and store them off-NAS.
@@ -79,12 +81,17 @@ Open **`http://192.168.0.231:9000/if/flow/initial-setup/`** (trailing slash matt
 ```bash
 # DDNS creates the auth A record (nas/ddns/compose.yml lists it)
 cd /opt/stacks/nas/ddns && docker compose up -d
-# Pi-hole (both): Local DNS → auth.<your-domain> → 192.168.0.231
-# Caddy picks up the new site block (validate first; a bad Caddyfile takes every public site down)
+# Pi-hole on the Pi ONLY (nebula-sync copies it to the Beelink hourly; `docker restart nebula-sync` on the Beelink to sync now):
+#   Settings → Local DNS Records → auth.<your-domain> → 192.168.0.231
+# Caddy: RESTART, not reload. The Caddyfile is a single-file bind mount; git pull/apply writes a new
+# file, so the container keeps seeing the old one until it restarts (reload silently loads the old file).
 cd /opt/stacks/nas/media
+docker compose restart caddy
 docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
-docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+docker compose exec caddy wget -qO- http://127.0.0.1:2019/config/ | grep -o 'auth\.[a-z0-9.-]*' | sort -u   # must print the auth name
 ```
+Switch the Base URL: Admin (LAN, `http://192.168.0.231:9000/if/admin/`) → *System* → *Settings* → **Base URL** = `https://auth.<your-domain>` → Save. Until then the public name shows Authentik's *Not Found* page. (`AUTHENTIK_WEB__BASE_URL` in `.env` only fills the setting when it's empty; the UI value wins.)
+
 Test from the **phone on cellular**:
 - `https://auth.<your-domain>` → Authentik login page, valid certificate
 - `https://auth.<your-domain>/if/admin/` → **403 Forbidden**
