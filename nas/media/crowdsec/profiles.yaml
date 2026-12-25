@@ -6,6 +6,9 @@ filters:
 decisions:
  - type: ban
    duration: 1h            # short: a friend caught by mistake is locked out at most an hour
+# Repeat offenders get longer: 1st ban 1h, then 24h per earlier decision for that IP, max 7 days.
+# Profile-level key (NOT inside decisions); it overrides "duration" above.
+duration_expr: "GetDecisionsCount(Alert.GetValue()) == 0 ? '1h' : (GetDecisionsCount(Alert.GetValue()) < 7 ? Sprintf('%dh', GetDecisionsCount(Alert.GetValue()) * 24) : '168h')"
 notifications:             # plural, or CrowdSec won't start ("field notification not found")
   - ntfy                   # notifications/ntfy.yaml (token, not in Git); example in ntfy.yaml.example
 on_success: break
