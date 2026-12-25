@@ -138,6 +138,14 @@
     hour: "3"
     job: "/opt/stacks/nas/bookstack/backup.sh >> /home/{{ admin_user }}/bookstack-backup.log 2>&1"
 
+- name: Authentik nightly backup
+  ansible.builtin.cron:
+    name: authentik-backup
+    user: "{{ admin_user }}"
+    minute: "30"
+    hour: "3"
+    job: "/opt/stacks/nas/authentik/backup.sh >> /home/{{ admin_user }}/authentik-backup.log 2>&1"
+
 - name: Minecraft hourly backup
   ansible.builtin.cron:
     name: minecraft-backup-hourly

@@ -7,3 +7,5 @@
   labels: { service: wizarr-public, severity: warning }
 - targets: ["https://music.<your-domain>/app/"]
   labels: { service: navidrome-public, severity: warning }
+- targets: ["https://auth.<your-domain>/-/health/live/"]
+  labels: { service: authentik-public, severity: warning }

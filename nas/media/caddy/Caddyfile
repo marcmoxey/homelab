@@ -50,3 +50,17 @@ invite.{$DOMAIN} {
         }
 }
 
+# Authentik (nas/authentik). Login page is public; the admin UI only from LAN/Tailscale.
+# The admin *API* is still reachable with an admin session: MFA on every account is the real guard.
+auth.{$DOMAIN} {
+	import logging
+	route {
+		crowdsec
+		@admin_outside {
+			path /if/admin /if/admin/*
+			not remote_ip private_ranges 100.64.0.0/10
+		}
+		respond @admin_outside "Forbidden" 403
+		reverse_proxy authentik-server:9000
+	}
+}

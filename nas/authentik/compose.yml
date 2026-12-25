@@ -1,0 +1,91 @@
+# Authentik: single sign-on (SSO) for the homelab. Runbook + setup: docs/authentik.md
+#
+# Exposure:
+#   - Login page public at https://auth.<your-domain> through Caddy + CrowdSec (nas/media/caddy/Caddyfile)
+#   - Admin UI (/if/admin/) blocked by Caddy unless you come from LAN/Tailscale
+#   - Port 9000 bound to the LAN/Tailscale IPs only (first-time setup, health probe, Homepage)
+#   - Metrics port 9300 bound to Tailscale only (Prometheus on the Beelink)
+#
+# Based on the official compose file for 2026.11 (server + worker + PostgreSQL; Redis was
+# removed upstream in 2025.10), with two deliberate differences:
+#   - NO Docker socket. Authentik doesn't get to start/stop containers. The embedded outpost
+#     (built into the server) handles forward auth, so we don't need managed outposts.
+#   - Worker doesn't run as root (that was only needed for the socket).
+#
+# Upgrades: one minor version at a time (2026.11.x -> 2027.2.x -> ...). Read the release notes
+# first, bump AUTHENTIK_TAG in .env, `docker compose pull && docker compose up -d`.
+
+name: authentik
+
+x-authentik-env: &authentik-env
+  AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?AUTHENTIK_SECRET_KEY is not set in nas/authentik/.env}
+  AUTHENTIK_POSTGRESQL__HOST: postgresql
+  AUTHENTIK_POSTGRESQL__USER: authentik
+  AUTHENTIK_POSTGRESQL__NAME: authentik
+  AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?PG_PASS is not set in nas/authentik/.env}
+  # Required since 2026.11: scheme + host only, no path.
+  AUTHENTIK_WEB__BASE_URL: https://auth.${DOMAIN:?DOMAIN is not set in nas/authentik/.env}
+  AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+  AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+  # Authentik must run in UTC: don't set TZ or mount /etc/localtime.
+
+services:
+  postgresql:
+    image: docker.io/library/postgres:${AUTHENTIK_PG_TAG:?AUTHENTIK_PG_TAG is not set in nas/authentik/.env}
+    container_name: authentik-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
+      POSTGRES_PASSWORD: ${PG_PASS:?PG_PASS is not set in nas/authentik/.env}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - /opt/appdata/authentik/postgres:/var/lib/postgresql/data   # NVMe, never the pool or a share
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d authentik -U authentik"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 5s
+    networks: [authentik]
+
+  server:
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:?AUTHENTIK_TAG is not set in nas/authentik/.env}
+    container_name: authentik-server
+    command: server
+    restart: unless-stopped
+    environment: *authentik-env
+    volumes:
+      - /opt/appdata/authentik/data:/data
+      - /opt/appdata/authentik/data/custom-templates:/templates
+    ports:
+      - "192.168.0.231:9000:9000"
+      - "100.105.219.6:9000:9000"
+      - "100.105.219.6:9300:9300"        # Prometheus metrics (Beelink scrapes over Tailscale)
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    networks:
+      authentik:
+      media:                              # so Caddy and Homepage can reach authentik-server:9000
+
+  worker:
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:?AUTHENTIK_TAG is not set in nas/authentik/.env}
+    container_name: authentik-worker
+    command: worker
+    restart: unless-stopped
+    environment: *authentik-env
+    volumes:
+      - /opt/appdata/authentik/data:/data
+      - /opt/appdata/authentik/data/custom-templates:/templates
+      - /opt/appdata/authentik/certs:/certs
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    networks: [authentik]
+
+networks:
+  authentik: {}                           # private: only server, worker, database
+  media:
+    external: true
+    name: media_default                   # the media stack's network (Caddy, Homepage)

@@ -95,3 +95,10 @@
         href: http://nas:4533
         description: Music
         siteMonitor: http://navidrome:4533/ping
+
+- Security:
+    - Authentik:
+        icon: authentik.png
+        href: http://nas:9000/if/admin/
+        description: Single sign-on (login page public at auth.)
+        siteMonitor: http://authentik-server:9000/-/health/live/

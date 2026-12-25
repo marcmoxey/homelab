@@ -14,6 +14,7 @@ ZFS pool, and an encrypted off-site copy in Backblaze B2 (3-2-1).
 |---|---|---|
 | Vaultwarden | `nas/vaultwarden/backup.sh` → `/tank/backups/vaultwarden/` (30 kept) | ✅ |
 | BookStack (MariaDB + uploads) | `nas/bookstack/backup.sh` → `/tank/backups/bookstack/` (7 kept) | ✅ |
+| Authentik (PostgreSQL + files/certs) | `nas/authentik/backup.sh` → `/tank/backups/authentik/` (14 kept, folder 700) | ✅ |
 | Minecraft worlds | `backup.sh hourly/daily` → `/tank/backups/minecraft/<server>/` (24 hourly, 7 daily) | ✅ newest daily per server only (`/tank/backups/minecraft-latest/`, hardlinks) |
 | Immich photos + DB dumps | Photos live on the pool (RAIDZ1); Immich's own DB dumps in `/tank/photos/backups/` | ✅ |
 | Samba share | Lives on the pool | ✅ `/tank/files` |

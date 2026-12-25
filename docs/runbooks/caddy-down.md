@@ -28,10 +28,10 @@ friend → watch.<your-domain>
 |---|---|---|
 | Caddy | NAS, `nas/media/compose.yml` + `nas/media/caddy/Caddyfile` | Binds `192.168.0.231:80/443` |
 | Certificates | `/opt/appdata/media/caddy/data` | Let's Encrypt, auto-renewed by Caddy |
-| DNS | Cloudflare dashboard → `<your-domain>` → DNS | A records `watch`, `request`, `music` → home public IP, DNS only (grey) |
-| DDNS | NAS, `nas/ddns/compose.yml` (container `cloudflare-ddns`) | Updates the A records (watch, request, music) every 5 min; token in `nas/ddns/.env` + Vaultwarden |
+| DNS | Cloudflare dashboard → `<your-domain>` → DNS | A records `watch`, `request`, `music`, `invite`, `auth` → home public IP, DNS only (grey) |
+| DDNS | NAS, `nas/ddns/compose.yml` (container `cloudflare-ddns`) | Updates the A records (watch, request, music, invite, auth) every 5 min; token in `nas/ddns/.env` + Vaultwarden |
 | Port forwards | TP-Link router → NAT Forwarding → Virtual Servers | 80 TCP, 443 TCP+UDP → `192.168.0.231` |
-| Home shortcut | Pi-hole → Local DNS | All three names → `192.168.0.231` |
+| Home shortcut | Pi-hole → Local DNS | All public names (incl. `auth`) → `192.168.0.231` |
 
 ---
 

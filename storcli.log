@@ -1,0 +1,54 @@
+Thu Dec 24 18:55:45.118 2026 : CtMain::main processing for command=/ c 0 show temperature 
+Thu Dec 24 18:55:45.119 2026 : Entering LinuxControllerExplorer::explore 
+Thu Dec 24 18:55:45.119 2026 : Entering LinuxControllerExplorer::getCtrlCount
+Thu Dec 24 18:55:45.119 2026 : LinuxControllerExplorer::getCtrlCount _hDvr=-1 _hDvrSwr =-1
+Thu Dec 24 18:55:45.119 2026 : LinuxControllerExplorer::explore ctrlCount=1
+Thu Dec 24 18:55:45.119 2026 : returning LinuxControllerExplorer::explore ctrlIdListPtr
+Thu Dec 24 18:55:45.119 2026 : SlItControllerExplorer::explore - Entering
+Thu Dec 24 18:55:45.119 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.121 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.121 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.121 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.121 2026 : SlItControllerExplorer::explore - Getting the StoreLIB instance for SAS3.5 IT controller
+Thu Dec 24 18:55:45.121 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.153 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.153 2026 : SlItControllerExplorer::explore - Issuing SL_GET_CTRL_LIST to SLIT
+Thu Dec 24 18:55:45.153 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.153 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.153 2026 : SlItControllerExplorer::explore - Issuing SL_GET_CTRL_LIST to SLIT - retCode:0x0
+Thu Dec 24 18:55:45.153 2026 : SlItControllerExplorer::explore - Controller count:1
+Thu Dec 24 18:55:45.153 2026 : SlItControllerExplorer::explore - Controller count index:0
+Thu Dec 24 18:55:45.153 2026 : SlItControllerExplorer::explore - Issuing SL_GET_PCI_INFO to SLIT
+Thu Dec 24 18:55:45.153 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.154 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.154 2026 : SlItControllerExplorer::explore - Issuing SL_GET_PCI_INFO to SLIT - retCode:0x0
+Thu Dec 24 18:55:45.154 2026 : SlItControllerExplorer::explore - Domain:0 Bus:1 device:0 Function:0
+Thu Dec 24 18:55:45.154 2026 : SlItControllerExplorer::explore - Issuing SL_GET_CTRL_INFO to SLIT
+Thu Dec 24 18:55:45.154 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.155 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.155 2026 : SlItControllerExplorer::explore - Issuing SL_GET_CTRL_INFO to SLIT - retCode:0x0
+Thu Dec 24 18:55:45.155 2026 : SlItControllerExplorer::explore - Adapter is good
+Thu Dec 24 18:55:45.155 2026 : LinuxMfiDataProvider::fireIoctl DCMD=1010000 mbox.w[0]=1 mbox.w[1]=0 mbox.w[2]=0
+Thu Dec 24 18:55:45.155 2026 : LinuxMfiDataProvider::fireIoctl send_ioctl retcode=-1 cmdStatus=255
+Thu Dec 24 18:55:45.155 2026 : LinuxMfiDataProvider::fireIoctl returning with =-1 errno=9
+Thu Dec 24 18:55:45.155 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.155 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.155 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.156 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.159 2026 : Entering MWCliRootCp::process ver=007.2307.0000.0000 July 22, 2022 copyright=2022
+Thu Dec 24 18:55:45.159 2026 : initializing the RaidManager Instance 
+Thu Dec 24 18:55:45.159 2026 : Entering ITSwCtPrCp::process
+Thu Dec 24 18:55:45.159 2026 : Entering ITUtils::getSlCtrlInfo
+Thu Dec 24 18:55:45.159 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.160 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.160 2026 : Exiting ITUtils::getSlCtrlInfo
+Thu Dec 24 18:55:45.160 2026 : Entering MWCliRootCp::handleOuput retCode=0, DriveFull=0
+Thu Dec 24 18:55:45.160 2026 : Exiting ITSwCtPrCp::process
+Thu Dec 24 18:55:45.160 2026 : MWCliRootCp::process processed for subtokenID=12 errorCode=0
+Thu Dec 24 18:55:45.160 2026 : Entering MWCliRootCp::handleOuput retCode=0, DriveFull=0
+Thu Dec 24 18:55:45.160 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.171 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.171 2026 : StorelibItDp::processLibCommand SL request sent
+Thu Dec 24 18:55:45.171 2026 : StorelibItDp::processLibCommand SL responded with retcode=0
+Thu Dec 24 18:55:45.171 2026 : CtMain::main command completed with retcode=0
+

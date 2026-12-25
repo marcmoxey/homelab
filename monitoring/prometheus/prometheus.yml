@@ -45,6 +45,10 @@ scrape_configs:
     static_configs:
       - targets: ["100.105.219.6:9151"]
 
+  - job_name: authentik          # SSO (nas/authentik); metrics port bound to Tailscale only
+    static_configs:
+      - targets: ["100.105.219.6:9300"]
+
   - job_name: cadvisor
     static_configs:
       - targets: ["100.105.219.6:8081"]
@@ -101,6 +105,8 @@ scrape_configs:
         labels: { service: sabnzbd, severity: warning }
       - targets: ['http://100.105.219.6:4533/app/']
         labels: { service: navidrome, severity: warning }
+      - targets: ["http://100.105.219.6:9000/-/health/ready/"]
+        labels: { service: authentik, severity: warning }
     # Public URLs (contain the real domain) live in targets/public.yml, which git ignores.
     # Copy targets/public.yml.example and fill in the domain.
     file_sd_configs:

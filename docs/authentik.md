@@ -1,0 +1,123 @@
+# Authentik (single sign-on)
+
+One login (with MFA) for the homelab apps, for me and for friends.
+
+| | |
+|---|---|
+| Stack | NAS, `nas/authentik/compose.yml` + `.env` (git-ignored; `.env.example` in Git) |
+| Containers | `authentik-server` (web + API + embedded outpost), `authentik-worker` (background jobs), `authentik-db` (PostgreSQL) |
+| Data | NVMe: `/opt/appdata/authentik/{postgres,data,certs}` |
+| Public URL | `https://auth.<your-domain>`: Caddy + CrowdSec → `authentik-server:9000` |
+| Admin UI | `http://nas:9000/if/admin/` (LAN/Tailscale). From the internet, Caddy answers **403** on `/if/admin/` |
+| Ports | `9000` on `192.168.0.231` + `100.105.219.6`; metrics `9300` on Tailscale only. **No Docker socket** |
+| Backups | `nas/authentik/backup.sh` nightly 03:30 → `/tank/backups/authentik/` (14 kept) → restic → B2 |
+| Monitoring | `ServiceDown{service="authentik"}` (LAN probe), `ServiceDown{service="authentik-public"}` (internet path), job `authentik` for metrics |
+| Runbooks | [authentik-down.md](runbooks/authentik-down.md), [authentik-public-down.md](runbooks/authentik-public-down.md) |
+
+## Security model
+
+- **Login page public, everything else private.** Only `auth.<your-domain>` is new on the internet; no app becomes public because of Authentik.
+- **MFA required for every account** (TOTP app or passkey). The admin UI block in Caddy is a second layer, not the main guard: the admin *API* works for any admin session, so the account itself must be strong.
+- **No self-sign-up.** There is no enrollment flow. Friends get an account only when I create one (or send an invitation, later).
+- **No Docker socket.** The official compose file gives the worker the socket to manage outposts. We use the embedded outpost instead, so a bug in Authentik can't control the host's containers.
+- **Secrets** (`AUTHENTIK_SECRET_KEY`, `PG_PASS`) live only in `nas/authentik/.env` (mode 600), Vaultwarden and the off-NAS copy. Never in Git or chat.
+
+## First-time setup (do the steps in this order)
+
+> ⚠️ The first-time setup page lets **whoever opens it first** create the admin account.
+> Finish steps 1–6 over the LAN **before** Caddy starts serving `auth.<your-domain>` (step 7).
+
+### 1. Folders and secrets (NAS)
+```bash
+cd /opt/stacks && git pull
+sudo mkdir -p /opt/appdata/authentik/{postgres,data/custom-templates,certs} /tank/backups/authentik
+sudo chown -R 1000:1000 /opt/appdata/authentik/data /opt/appdata/authentik/certs
+sudo chown mmoxey:mmoxey /tank/backups/authentik && chmod 700 /tank/backups/authentik
+
+cd /opt/stacks/nas/authentik
+cp .env.example .env && chmod 600 .env
+echo "PG_PASS=$(openssl rand -base64 36 | tr -d '\n')" >> .env
+echo "AUTHENTIK_SECRET_KEY=$(openssl rand -base64 60 | tr -d '\n')" >> .env
+nano .env        # set DOMAIN, delete the two empty PG_PASS= / AUTHENTIK_SECRET_KEY= lines
+```
+Copy both secrets into Vaultwarden **and** the off-NAS copy now.
+
+### 2. Pin PostgreSQL to the exact patch
+```bash
+docker pull postgres:17-alpine
+docker run --rm postgres:17-alpine postgres --version     # e.g. "postgres (PostgreSQL) 17.x"
+nano .env        # AUTHENTIK_PG_TAG=17.x-alpine  (the exact number you just saw)
+```
+
+### 3. Check the media network name and the config
+```bash
+docker network ls | grep media        # must show media_default
+docker compose config >/dev/null && echo OK   # any "variable is not set" = stop and fix .env
+```
+
+### 4. Start it
+```bash
+docker compose pull && docker compose up -d
+docker compose ps                     # all three "healthy"/"running"
+docker compose logs -f server         # wait for "Starting authentik server", Ctrl-C
+curl -fsS http://192.168.0.231:9000/-/health/ready/ && echo READY
+```
+
+### 5. Create the admin account (LAN only)
+Open **`http://192.168.0.231:9000/if/flow/initial-setup/`** (trailing slash matters). Set the email and a long password (from Vaultwarden). This creates the user `akadmin`.
+
+### 6. Harden before going public
+1. **Your MFA:** top right → *Settings* → *MFA Devices* → enroll **TOTP** (authenticator app) and, if you like, a **passkey**. Also create **static recovery tokens** and store them off-NAS.
+2. **Force MFA for everyone:** Admin → *Flows and Stages* → *Stages* → `default-authentication-mfa-validation` → edit:
+   - *Device classes*: TOTP, WebAuthn, Static
+   - *Not configured action*: **Force the user to configure an authenticator**
+   - *Configuration stages*: the TOTP setup stage (and WebAuthn setup stage)
+3. **Check no sign-up exists:** Admin → *System* → *Brands* → default brand → *Enrollment flow* empty. *Flows* list has no enrollment flow bound to anything.
+4. Log out and back in once: it must ask for the MFA code.
+
+### 7. Go public
+```bash
+# DDNS creates the auth A record (nas/ddns/compose.yml lists it)
+cd /opt/stacks/nas/ddns && docker compose up -d
+# Pi-hole (both): Local DNS → auth.<your-domain> → 192.168.0.231
+# Caddy picks up the new site block (validate first; a bad Caddyfile takes every public site down)
+cd /opt/stacks/nas/media
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+Test from the **phone on cellular**:
+- `https://auth.<your-domain>` → Authentik login page, valid certificate
+- `https://auth.<your-domain>/if/admin/` → **403 Forbidden**
+- From the LAN, `https://auth.<your-domain>/if/admin/` → admin UI loads
+- Away from home on Tailscale, use `http://nas:9000/if/admin/` (the public name comes in via the internet, so Caddy blocks it)
+
+### 8. Monitoring + backups
+```bash
+# Beelink: add the public probe, then restart Prometheus (lifecycle API is off)
+cd /opt/stacks && git pull
+nano monitoring/prometheus/targets/public.yml   # add the auth line from public.yml.example
+cd monitoring && docker compose restart prometheus
+# NAS: run the backup once by hand, then let Ansible add the cron
+/opt/stacks/nas/authentik/backup.sh && ls -la /tank/backups/authentik/
+```
+Then the usual Ansible run on the NAS (`hostname` first!) to install the `authentik-backup` cron.
+
+## Adding a friend (until invitations are set up)
+
+Admin → *Directory* → *Users* → *Create* (username, name, email) → open the user → **Create recovery link** → send it to them privately. They set a password and are forced to enroll MFA on first login. Put them in a group (e.g. `friends`) so app access can be granted per group.
+
+## App integrations (phases)
+
+| Phase | App | Method | Status |
+|---|---|---|---|
+| 2 | Grafana (Beelink) | OIDC (native) | planned |
+| 3 | Immich | OIDC (native) | planned |
+| 4 | Sonarr, Radarr, Prowlarr, SABnzbd, Houndarr | Forward auth via Caddy (embedded outpost), internal-only hostnames | planned |
+| 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | planned |
+
+## Upgrades
+
+One minor version at a time (2026.11.x → next release → ...), never skip. Read the release notes, run `backup.sh`, bump `AUTHENTIK_TAG` in `.env`, then:
+```bash
+cd /opt/stacks/nas/authentik && docker compose pull && docker compose up -d && docker compose logs -f server
+```
