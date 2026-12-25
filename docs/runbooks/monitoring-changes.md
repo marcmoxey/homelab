@@ -16,7 +16,10 @@ Use this every time you edit anything in `/opt/stacks/monitoring`. Every rule be
     ├── prometheus/
     │   ├── prometheus.yml
     │   └── rules/alerts.yml
-    ├── grafana/provisioning/datasources/
+    ├── grafana/
+    │   ├── dashboards/*.json       ← dashboards as code (loaded by Grafana, read-only)
+    │   ├── export-dashboards.py    ← pulls UI changes back into Git
+    │   └── provisioning/{datasources,dashboards}/
     ├── ntfy/server.yml
     ├── ntfy-alertmanager/config    ← SECRET (ntfy token) — git-ignored
     └── alertmanager/
@@ -104,6 +107,14 @@ git push
 
 ---
 
+## Changing a Grafana dashboard
+Dashboards are loaded from `monitoring/grafana/dashboards/` and the UI can't save over them ("provisioned dashboard"). Two ways to change one:
+
+1. **In the UI:** edit, then instead of Save run `python3 grafana/export-dashboards.py` (or Export → Save to file into `grafana/dashboards/`) → `git diff` → commit → push.
+2. **In the JSON:** edit the file → push → `git pull` on the Beelink. Grafana picks it up within 30 s.
+
+New dashboard from grafana.com: import it in the UI, run the export script, commit. Data source references must be the pinned UID `PBFA97CFB590B2093`; the export script rewrites `${DS_PROMETHEUS}` placeholders for you.
+
 ## YAML rules of thumb
 - Spaces only, never tabs. Each nesting level = **2 spaces**. In nano, `Alt+P` shows whitespace.
 - Items in the same list (e.g. each `- job_name:`) start in the **same column**.
@@ -125,5 +136,5 @@ git push
 | ntfy bridge token | `monitoring/ntfy-alertmanager/config` | `docker exec -it ntfy ntfy token add alertmanager` |
 | healthchecks ping URL | `monitoring/alertmanager/secrets/healthchecks_url` | Password manager / healthchecks.io |
 | healthchecks.io integrations | Discord + email on check `beelink-watchdog` | healthchecks.io → Integrations |
-| Grafana dashboard 1860 | `grafana_data` volume | Re-import from grafana.com |
+| Grafana dashboards | `monitoring/grafana/dashboards/` (in Git since 2026-12-24) | Nothing to do: provisioned on start |
 

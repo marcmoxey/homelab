@@ -1,0 +1,13 @@
+# Dashboards as code: Grafana loads every JSON in monitoring/grafana/dashboards/ (mounted read-only).
+# Git is the source of truth. UI "Save" is disabled for these; export + commit instead
+# (grafana/export-dashboards.py, or Export -> Save to file). See docs/runbooks/monitoring-changes.md.
+apiVersion: 1
+providers:
+  - name: homelab
+    type: file
+    folder: ""                  # General
+    disableDeletion: true       # deleting a dashboard = delete its file in Git
+    allowUiUpdates: false
+    updateIntervalSeconds: 30   # picks up a `git pull` within 30 s, no restart needed
+    options:
+      path: /var/lib/grafana/dashboards

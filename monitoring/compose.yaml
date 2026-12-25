@@ -38,7 +38,8 @@ services: # start list of containers to run
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - grafana_data:/var/lib/grafana # dashboard, users, settings
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro # data sources as code
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro # data sources + dashboard provider as code
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro # dashboards as code (Git is the source of truth)
     depends_on:
       - prometheus
     restart: unless-stopped
