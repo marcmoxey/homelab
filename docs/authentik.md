@@ -119,8 +119,8 @@ Admin → *Directory* → *Users* → *Create* (username, name, email) → open 
 |---|---|---|---|
 | 2 | Grafana (Beelink) | OIDC (native), group `homelab-admins` only | ✅ done |
 | 3 | Immich | OIDC (native), group `homelab-admins` only, still Tailscale/LAN-only | ✅ done |
-| 4 | Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent, Bazarr, Houndarr, Clonarr, Jellystat, Homepage | Forward auth via Caddy (embedded outpost, domain level), internal-only names, wildcard cert | ready (see below) |
-| 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | planned |
+| 4 | Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent, Bazarr, Houndarr, Clonarr, Jellystat, Homepage | Forward auth via Caddy (embedded outpost, domain level), internal-only names, wildcard cert | ✅ done (Dec 26) |
+| 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | in progress (see below) |
 
 ## Phase 2: Grafana
 
@@ -254,6 +254,94 @@ docker compose up -d                # apps publish their ports again
 | `could not get certificate` with `403`/`authentication` | Cloudflare token permissions or zone; check step 1 |
 | `403 Forbidden` at home | Your device isn't using the Pi-hole (resolves to the public IP) |
 | Away: name doesn't resolve | Split DNS not set, or Tailscale off |
+
+## Phase 5: one account for Jellyfin, Moonfin, TV apps and Seerr (LDAP)
+
+Friends get **one Authentik account** (by invitation link) and use that password everywhere Jellyfin asks for one:
+web, Moonfin, TV and phone apps, Quick Connect, and Seerr (which logs in through Jellyfin). Jellyfin checks the
+password with Authentik over LDAP, inside the Docker network.
+
+| Piece | Where | Notes |
+|---|---|---|
+| LDAP outpost | `authentik-ldap` (nas/authentik/compose.yml) | No host ports; Jellyfin reaches `authentik-ldap:3389` on the media network |
+| LDAP provider + app | Authentik → Applications → `LDAP` | Bind flow without MFA (TV apps can't ask for codes); access: group `jellyfin-users` + the service account |
+| Service account | `ldapservice` | Its app password is Jellyfin's bind password; may search the directory, nothing else |
+| Groups | `jellyfin-users` (may log in), `jellyfin-admins` (Jellyfin admins) | |
+| Invitations | Directory → Invitations | Single use, expire; new accounts land in `jellyfin-users` automatically |
+| Jellyfin plugin | LDAP Authentication (official catalog) | Only users switched to the LDAP provider (or created by it) use it |
+
+**Nothing changes for a friend until you switch their Jellyfin user to the LDAP provider.** Roll out one friend at a time.
+Keep your existing local Jellyfin admin as break-glass (Default provider, never switched).
+
+### A. Authentik: groups, your watching account
+1. *Directory → Groups*: create `jellyfin-users` and `jellyfin-admins`.
+2. *Directory → Users → Create*: a normal user for **you to watch with**, username **exactly** your current Jellyfin username (not `akadmin`). Set a password (user → *Set password*). Add to `jellyfin-users` and `jellyfin-admins`.
+
+### B. LDAP bind flow (password only)
+*Flows and Stages → Flows → Create*: name `LDAP authentication`, slug `ldap-authentication-flow`, designation **Authentication**. Open it → *Stage Bindings*:
+- **Create and bind stage** → Identification Stage `ldap-identification`: User fields **Username**, Password stage **default-authentication-password**, order `10`
+- **Bind existing stage** → `default-authentication-login`, order `30`
+
+### C. Service account + LDAP provider + outpost
+1. *Directory → Users → New Service Account*: username `ldapservice`, **uncheck** "create group", no expiry → copy the **token** (= bind password). Into Vaultwarden.
+2. *Applications → Applications → Create with provider*: name `LDAP`, slug `ldap`, provider **LDAP**: Bind flow `ldap-authentication-flow`, Unbind flow `default-invalidation-flow`, Base DN `DC=ldap,DC=goauthentik,DC=io`, Search mode / Bind mode **Cached**, Code-based MFA **off**. Bindings: group **`jellyfin-users`** + user **`ldapservice`**.
+3. *Directory → Roles → Create* `ldap-search`, add user `ldapservice`. Then *Applications → Providers → LDAP → Permissions → Assign Role Object Permission*: role `ldap-search`, **Search full LDAP directory**.
+4. *Applications → Outposts → Create*: name `LDAP`, type **LDAP**, integration **none (manual)**, applications **LDAP** → *View deployment info* → copy `AUTHENTIK_TOKEN`.
+
+```bash
+# NAS
+cd /opt/stacks/nas/authentik
+nano .env                      # AUTHENTIK_LDAP_TOKEN=<token>
+docker compose config >/dev/null && echo OK
+docker compose up -d ldap
+docker compose logs ldap --tail 20       # "Starting LDAP server" / connected, no 403
+```
+Authentik → *Outposts*: `LDAP` shows **healthy** with a version.
+
+### D. Jellyfin LDAP plugin
+1. Jellyfin *Dashboard → Plugins → Catalog → LDAP Authentication → Install*, then `cd /opt/stacks/nas/media && docker compose restart jellyfin` (streams pause ~30 s).
+2. *Dashboard → Plugins → LDAP Authentication*:
+
+| Field | Value |
+|---|---|
+| LDAP Server | `authentik-ldap` |
+| LDAP Port | `3389` |
+| Secure LDAP / StartTLS | off (container-to-container on the media network only) |
+| LDAP Bind User | `cn=ldapservice,ou=users,dc=ldap,dc=goauthentik,dc=io` |
+| LDAP Bind User Password | the service account token |
+| LDAP Base DN for searches | `dc=ldap,dc=goauthentik,dc=io` |
+
+→ **Save and Test LDAP Server Settings** → `Connect (Success); Bind (Success); Base Search (Found N Entities)`
+
+| Field | Value |
+|---|---|
+| LDAP User Filter | `(&(objectClass=user)(memberOf=cn=jellyfin-users,ou=groups,dc=ldap,dc=goauthentik,dc=io))` |
+| LDAP Admin Base DN | `dc=ldap,dc=goauthentik,dc=io` |
+| LDAP Admin Filter | `(memberOf=cn=jellyfin-admins,ou=groups,dc=ldap,dc=goauthentik,dc=io)` |
+| LDAP Attributes | `uid, cn, mail, displayName` |
+| LDAP Name Attribute | `cn` |
+| Enable User Creation | on (invited friends get a Jellyfin account at first login) |
+
+→ **Save and Test LDAP Filter Settings** → finds your watching account (1 user, 1 admin).
+
+### E. Test with a throwaway account (friends untouched)
+Authentik: user `ldaptest` in `jellyfin-users`, set a password → log in to Jellyfin as `ldaptest` in a private window → account is created, empty libraries until you grant access. Moonfin / a TV app with the same login. Then delete `ldaptest` in Authentik and Jellyfin.
+
+### F. Invitations
+*Directory → Invitations → New Invitation* → Flow: **Create a new enrollment flow with invitation stage…** (once; slug `friend-enrollment`, user type Internal). Then *Flows and Stages → Stages* → that flow's **User Write** stage → *Create users group* = **`jellyfin-users`**.
+Check afterwards: `default-authentication-identification` still has **no** Enrollment flow (no public sign-up link).
+
+Per invitation: Single use **on**, Expires in 7 days, Custom attributes for an existing friend `{"username": "<their Jellyfin username>"}` → send the link (`https://auth.<your-domain>/if/flow/friend-enrollment/?itoken=…`) privately.
+
+### G. Moving an existing friend (one at a time)
+1. Invitation with their **exact Jellyfin username** (step F); they set their new password.
+2. Jellyfin *Dashboard → Users → <friend> → Authentication Provider* = **LDAP-Authentication** → Save. Watch history, libraries and Seerr requests stay (same Jellyfin user).
+3. Tell them: same username, new password, everywhere. Logged-in TVs keep working.
+
+New friends: invitation without username → they log in to Jellyfin once (account created) → grant libraries in Jellyfin → in Seerr *Users → Import Jellyfin Users*.
+
+### H. Retire Wizarr (after the last friend has moved)
+Remove `wizarr` from compose, `invite.` from the Caddyfile and DDNS, its probe and Homepage tile, and the DNS record; keep `/opt/appdata/media/wizarr` until a backup has run.
 
 ## Upgrades
 

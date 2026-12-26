@@ -84,6 +84,26 @@ services:
         condition: service_healthy
     networks: [authentik]
 
+  # LDAP outpost (Phase 5): Jellyfin checks logins against Authentik over LDAP, so friends
+  # have ONE password for Jellyfin, Moonfin, TV apps and Seerr. Deployed by hand (no Docker
+  # socket for Authentik). No host ports: only containers on the media network (Jellyfin) reach it.
+  # Token: Admin → Applications → Outposts → "LDAP" → "View deployment info" → AUTHENTIK_TOKEN.
+  ldap:
+    image: ghcr.io/goauthentik/ldap:${AUTHENTIK_TAG:?AUTHENTIK_TAG is not set in nas/authentik/.env}   # must match the server version
+    container_name: authentik-ldap
+    restart: unless-stopped
+    environment:
+      AUTHENTIK_HOST: http://authentik-server:9000     # straight to the server over the private network
+      AUTHENTIK_INSECURE: "false"
+      AUTHENTIK_TOKEN: ${AUTHENTIK_LDAP_TOKEN:-}               # empty until the outpost exists; only start this service after setting it
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - server
+    networks:
+      authentik:
+      media:                              # Jellyfin reaches authentik-ldap:3389
+
 networks:
   authentik: {}                           # private: only server, worker, database
   media:
