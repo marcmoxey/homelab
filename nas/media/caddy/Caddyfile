@@ -42,14 +42,6 @@ music.{$DOMAIN} {
 }
 
 
-invite.{$DOMAIN} {
-        import logging
-        route {
-                crowdsec
-                reverse_proxy wizarr:5690
-        }
-}
-
 # Authentik (nas/authentik). Login page is public; the admin UI only from LAN/Tailscale.
 # The admin *API* is still reachable with an admin session: MFA on every account is the real guard.
 auth.{$DOMAIN} {

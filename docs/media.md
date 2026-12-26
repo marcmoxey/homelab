@@ -177,11 +177,11 @@ cellular (Wi-Fi off) → open both URLs; expect the login page and a padlock.
 
 ## Adding a friend or family member
 
-Friends sign themselves up from a one-time **Wizarr** invite (see *Friend sign-ups* below). One Jellyfin account covers watching, requests and Moonfin.
+Friends sign themselves up from a one-time **Authentik invitation** (full setup: [authentik.md → Phase 5](authentik.md)). One Authentik account covers Jellyfin, Moonfin, TV apps and Seerr (Jellyfin checks the password over LDAP).
 
-1. **Wizarr → Invitations → Create:** 1 use, expires in 7 days, only the libraries they should see.
-2. **Send by direct text** (not a group chat): the invite link plus the guide ("Marc's Home Theater: Getting Started", shared from Claude). Short version: *accept the invite, install **Moonfin**, server `https://watch.<your-domain>`, sign in.*
-3. **After they sign up, check the Jellyfin user** (Dashboard → Users → them):
+1. **Authentik → Directory → Invitations → New Invitation:** flow **Friend enrollment**, single use, expires in 7 days, custom attributes `{}` (they pick a username). Accounts land in `jellyfin-users` automatically.
+2. **Send by direct text** (not a group chat): the invite link plus the guide ("Marc's Home Theater: Getting Started", shared from Claude). Short version: *open the link, set a password, install **Moonfin**, server `https://watch.<your-domain>`, sign in.*
+3. **After their first Jellyfin sign-in** (the LDAP plugin creates the Jellyfin user with the default libraries), **check the Jellyfin user** (Dashboard → Users → them):
 
    | Setting | Value |
    |---|---|
@@ -190,14 +190,17 @@ Friends sign themselves up from a one-time **Wizarr** invite (see *Friend sign-u
    | Allow media deletion / remote control of others | off |
    | Max parental rating | set for kids |
    | Max active sessions | 2–3 (stops a login being passed around) |
+   | Hide this user from login screens | on (Wizarr used to set this; the LDAP plugin doesn't) |
+   | Libraries | adjust if they should see more or less than the plugin's defaults |
 
 4. **Seerr:** their first sign-in (in Moonfin's **Seerr** menu or at `request.`) creates their Seerr account. Family: Users → them → Permissions → **Auto-Approve**. Everyone else: requests wait for approval, within the limits.
 5. **Moonfin:** new users get the Moonbase user defaults (Abyss theme, home rows) automatically.
 
-**Removing someone:** Jellyfin → Users → them → disable (keeps watch history) or delete; their
-Seerr sign-in stops working at the same time. Delete their Vaultwarden item.
+**Removing someone:** Authentik → Users → them → **Deactivate** (Jellyfin, Moonfin and Seerr logins stop at the next sign-in; Jellyfin → Users → them → disable to end active sessions too). Delete them in Jellyfin only if their watch history can go.
 
-**Forgotten password:** Jellyfin → Users → them → Password → set a new one; lockouts clear the same way.
+**Forgotten password:** Authentik → Users → them → **Set password** (or send a new single-use invitation after deleting the old account). Jellyfin lockouts: Jellyfin → Users → them → unlock.
+
+**Existing friends from before Authentik** (one-time move): invitation with `{"username": "<their exact Jellyfin username>"}`, they set a password, then Jellyfin → Users → them → **Authentication Provider: LDAP-Authentication**. Until that switch their old Jellyfin password keeps working.
 
 
 ## Subtitles (Bazarr)
@@ -371,18 +374,9 @@ the VPN account: if leaked, delete it in Proton and make a new one). `.env.examp
 | Search spins for minutes | Backlog of searches: System → Tasks → Queue. `docker compose restart sonarr` clears it |
 | Music not showing in Navidrome | Files outside `/data/media/music`, or missing tags (`[Unknown Album]`); fix in Mp3tag, then Settings → Scan Library |
 
-## Friend sign-ups (Wizarr)
+## Friend sign-ups (Authentik)
 
-Friends get a one-time invite link (`https://invite.<your-domain>`) instead of me creating accounts by hand.
-
-| | |
-|---|---|
-| Container | `wizarr` in `nas/media/compose.yml`, data in `/opt/appdata/wizarr` |
-| Public route | Caddy `invite.<your-domain>` → CrowdSec → `wizarr:5690` |
-| Jellyfin link | Internal `http://jellyfin:8096`, API key named "Wizarr"; external URL `https://watch.<your-domain>` |
-| New users | Hidden from Jellyfin login screens; only the libraries chosen per invite |
-| Seerr | Informational connection only. Friends sign into Seerr with their Jellyfin login; Seerr creates the account on first sign-in ("Enable Jellyfin Sign-In" for new users is on) |
-| Runbook | [wizarr-public-down.md](runbooks/wizarr-public-down.md) |
+Wizarr (`invite.`) was retired on Dec 26, 2026; invitations, accounts and passwords live in Authentik now. See [authentik.md → Phase 5](authentik.md) and *Adding a friend* above.
 
 ## Jellyfin plugins
 

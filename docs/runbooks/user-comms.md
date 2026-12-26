@@ -2,7 +2,7 @@
 
 Friends who know about downtime don't have to guess or text "is it broken?", and I can stay focused on the fix. Every planned change that can interrupt a friend-facing service, and every real outage they'd notice, gets a notice.
 
-**Friend-facing services:** Jellyfin, Seerr, Navidrome, Wizarr invites, Minecraft, and anything behind Caddy.
+**Friend-facing services:** Jellyfin, Seerr, Navidrome, Authentik (sign-in and invitations), Minecraft, and anything behind Caddy.
 
 ## Channels
 

@@ -120,7 +120,7 @@ Admin → *Directory* → *Users* → *Create* (username, name, email) → open 
 | 2 | Grafana (Beelink) | OIDC (native), group `homelab-admins` only | ✅ done |
 | 3 | Immich | OIDC (native), group `homelab-admins` only, still Tailscale/LAN-only | ✅ done |
 | 4 | Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent, Bazarr, Houndarr, Clonarr, Jellystat, Homepage | Forward auth via Caddy (embedded outpost, domain level), internal-only names, wildcard cert | ✅ done (Dec 26) |
-| 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | in progress (see below) |
+| 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username; Wizarr retired Dec 26 | ✅ live, friends moving over one at a time |
 
 ## Phase 2: Grafana
 
@@ -340,8 +340,8 @@ Per invitation: Single use **on**, Expires in 7 days, Custom attributes for an e
 
 New friends: invitation without username → they log in to Jellyfin once (account created) → grant libraries in Jellyfin → in Seerr *Users → Import Jellyfin Users*.
 
-### H. Retire Wizarr (after the last friend has moved)
-Remove `wizarr` from compose, `invite.` from the Caddyfile and DDNS, its probe and Homepage tile, and the DNS record; keep `/opt/appdata/media/wizarr` until a backup has run.
+### H. Wizarr retired (Dec 26, 2026)
+Removed from compose, Caddy (`invite.`), DDNS and the public probes; its runbook is gone. Existing Jellyfin accounts were unaffected (Wizarr only created them). Manual leftovers: Cloudflare `invite` A record, Pi-hole `invite.` record, the Beelink's `targets/public.yml` line, Jellyfin API key "Wizarr", and `/opt/appdata/wizarr` (delete after a restic run).
 
 ## Upgrades
 
