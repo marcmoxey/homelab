@@ -98,6 +98,8 @@ services:
       AUTHENTIK_TOKEN: ${AUTHENTIK_LDAP_TOKEN:-}               # empty until the outpost exists; only start this service after setting it
     security_opt:
       - no-new-privileges:true
+    ports:
+      - "100.105.219.6:9301:9300"        # outpost metrics; Beelink alerts if friends' Jellyfin logins would fail
     depends_on:
       - server
     networks:

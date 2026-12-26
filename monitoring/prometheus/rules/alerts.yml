@@ -146,6 +146,15 @@ groups:
           summary: "{{ $labels.service }} is down ({{ $labels.instance }})"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/{{ $labels.service }}-down.md"
 
+      - alert: AuthentikLDAPDown       # login page can be fine while every Jellyfin login fails
+        expr: up{job="authentik-ldap"} == 0 or absent(up{job="authentik-ldap"})
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Authentik LDAP outpost is down: friends can't sign in to Jellyfin/Moonfin"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/authentik-ldap-down.md"
+
       - alert: CertExpiringSoon
         expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
         for: 1h

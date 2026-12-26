@@ -12,7 +12,7 @@ One login (with MFA) for the homelab apps, for me and for friends.
 | Ports | `9000` on `192.168.0.231` + `100.105.219.6`; metrics `9300` on Tailscale only. **No Docker socket** |
 | Backups | `nas/authentik/backup.sh` nightly 03:30 → `/tank/backups/authentik/` (14 kept) → restic → B2 |
 | Monitoring | `ServiceDown{service="authentik"}` (LAN probe), `ServiceDown{service="authentik-public"}` (internet path), job `authentik` for metrics |
-| Runbooks | [authentik-down.md](runbooks/authentik-down.md), [authentik-public-down.md](runbooks/authentik-public-down.md) |
+| Runbooks | [authentik-down.md](runbooks/authentik-down.md), [authentik-public-down.md](runbooks/authentik-public-down.md), [authentik-ldap-down.md](runbooks/authentik-ldap-down.md) |
 
 ## Security model
 
