@@ -69,6 +69,12 @@
         href: http://nas:8877
         siteMonitor: http://houndarr:8877/api/health
         description: Missing-item search for Sonarr/Radarr
+    - Clonarr:
+        icon: mdi-tune-variant
+        href: http://nas:6060
+        siteMonitor: http://clonarr:6060
+        description: TRaSH quality profiles (auto-sync off)
+
 - Downloads:
     - SABnzbd:
         icon: sabnzbd.png
