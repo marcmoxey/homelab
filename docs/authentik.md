@@ -368,15 +368,23 @@ password" does not help LDAP users; ignore it.
 1. **Customization → Blueprints → Create**: name `recovery-email`, path
    `example/flows-recovery-email-verification.yaml` (ships inside the image), **Enabled** → Create.
    It builds the flow `default-recovery-flow`: identify → email link → new password → log in.
-2. **Flows and Stages → Stages → `default-recovery-identification` → Edit**: turn on
-   **Pretend user exists**, so the form doesn't reveal which usernames are real.
-3. **System → Brands → your brand → Edit → Default flows → Recovery flow**: `default-recovery-flow`.
-4. If the login page shows no "Forgot username or password?" link: **Stages →
+2. Once it shows **Successful**, edit the blueprint and turn **Enabled off**. The flow and stages
+   stay; this just stops the blueprint re-applying and undoing the edits below (🔒 = blueprint-managed).
+3. **Flows and Stages → Stages → `default-recovery-identification` → Edit**: User fields Username +
+   Email; turn on **Pretend user exists**, so the form doesn't reveal which usernames are real.
+4. **System → Brands → `authentik-default` → Edit → Default flows → Recovery flow**:
+   `default-recovery-flow` (takes up to 30 s).
+5. **Prompts → `default-user-settings-field-email` → Required** on: a friend with no email address
+   can't reset their own password.
+6. If the login page shows no "Forgot username or password?" link: **Stages →
    `default-authentication-identification` → Edit → Recovery flow** → `default-recovery-flow`.
 
 ### C. Test (with ldaptest, before telling friends)
 
-1. Private window → `https://auth.<your-domain>` → **Forgot username or password?** → `ldaptest`.
+1. Give the test user an address (a Gmail `+alias` lands in your own inbox), then private window →
+   `https://auth.<your-domain>` → **Forgot username or password?** → `ldaptest`. With *Pretend user
+   exists* on, a typo still says "Check your inbox" and sends nothing: check `docker compose logs
+   server | grep invalid_identifier` for what was actually typed.
 2. The email arrives (check spam). Open the link, set a new password, land on the dashboard.
 3. Moonfin or Jellyfin web: sign in as `ldaptest` with the **new** password. If the old one still
    works or the new one fails, the outpost cached it: `docker compose restart ldap`, try again.
@@ -384,8 +392,16 @@ password" does not help LDAP users; ignore it.
 
 ### D. Admin fallback
 
-Directory → Users → them → **Create recovery link** (the same flow, sent by you), or
-**Set password** for a temporary one they change at `auth.<your-domain>` → Settings.
+Directory → Users → expand them → **Email recovery link** (sends the same email for you),
+**Create recovery link** (you text it to them), or **Set password** for a temporary one they change
+at `auth.<your-domain>` → Settings.
+
+### E. Sender and deliverability
+
+Mail goes out as `no-reply@<your-domain>` through Brevo, with the domain authenticated in Brevo
+(Cloudflare: `brevo-code` TXT on `@`, CNAMEs `brevo1._domainkey` + `brevo2._domainkey` **DNS only**,
+`_dmarc` TXT `p=none`). Tested 2026-12-26: inbox, not spam. A friend who clicks Brevo's
+**Unsubscribe** stops getting reset emails: unblock them in Brevo → Transactional → Blocked contacts.
 
 ## Upgrades
 
