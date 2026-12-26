@@ -17,7 +17,7 @@ One login (with MFA) for the homelab apps, for me and for friends.
 ## Security model
 
 - **Login page public, everything else private.** Only `auth.<your-domain>` is new on the internet; no app becomes public because of Authentik.
-- **MFA required for every account** (TOTP app or passkey). The admin UI block in Caddy is a second layer, not the main guard: the admin *API* works for any admin session, so the account itself must be strong.
+- **MFA for every admin** (TOTP app or passkey): the validation stage checks any enrolled device. Friends without a device skip it on the `auth.` web login (*Not configured action: Skip*, since 2026-12-26); their media logins go through LDAP, which never asks for MFA. The admin UI block in Caddy is a second layer, not the main guard: the admin *API* works for any admin session, so the account itself must be strong.
 - **No self-sign-up.** There is no enrollment flow. Friends get an account only when I create one (or send an invitation, later).
 - **No Docker socket.** The official compose file gives the worker the socket to manage outposts. We use the embedded outpost instead, so a bug in Authentik can't control the host's containers.
 - **Secrets** (`AUTHENTIK_SECRET_KEY`, `PG_PASS`) live only in `nas/authentik/.env` (mode 600), Vaultwarden and the off-NAS copy. Never in Git or chat.
@@ -70,10 +70,13 @@ Set the email and a long password (from Vaultwarden). Leave **Base URL** at `htt
 
 ### 6. Harden before going public
 1. **Your MFA:** top right → *Settings* → *MFA Devices* → enroll **TOTP** (authenticator app) and, if you like, a **passkey**. Also create **static recovery tokens** and store them off-NAS.
-2. **Force MFA for everyone:** Admin → *Flows and Stages* → *Stages* → `default-authentication-mfa-validation` → edit:
+2. **MFA stage:** Admin → *Flows and Stages* → *Stages* → `default-authentication-mfa-validation` → edit:
    - *Device classes*: TOTP, WebAuthn, Static
-   - *Not configured action*: **Force the user to configure an authenticator**
+   - *Not configured action*: **Skip** (users with a device must use it; friends without one aren't forced).
+     Until 2026-12-26 this was *Force the user to configure an authenticator*; that made every friend
+     enroll an authenticator app for a site they only use for password resets.
    - *Configuration stages*: the TOTP setup stage (and WebAuthn setup stage)
+   - Catch: a **new admin account** must enroll MFA itself, then log out and back in to prove it asks.
 3. **Check no sign-up exists:** Admin → *System* → *Brands* → default brand → *Enrollment flow* empty. *Flows* list has no enrollment flow bound to anything.
 4. Log out and back in once: it must ask for the MFA code.
 
@@ -109,9 +112,27 @@ cd monitoring && docker compose restart prometheus
 ```
 Then the usual Ansible run on the NAS (`hostname` first!) to install the `authentik-backup` cron.
 
-## Adding a friend (until invitations are set up)
+## Adding a friend
 
-Admin → *Directory* → *Users* → *Create* (username, name, email) → open the user → **Create recovery link** → send it to them privately. They set a password and are forced to enroll MFA on first login. Put them in a group (e.g. `friends`) so app access can be granted per group.
+Use an invitation (Phase 5 → F, and `docs/media.md` → *Adding a friend*): the `friend-enrollment`
+flow puts them in `jellyfin-users`. By hand instead: *Directory → Users → Create* (username, name,
+**email**), add to `jellyfin-users`, then **Email recovery link**.
+
+## Who can open what (application bindings)
+
+An application with **no binding is open to every logged-in user**, and is shown on everyone's
+dashboard. Every application gets at least one binding (*Applications → app → Policy / Group / User
+Bindings*). Check after any change: *Users → ldaptest → Impersonate → `/if/user/`* shows only the
+friend tiles.
+
+| Application | Bound to | What it guards |
+|---|---|---|
+| Moonfin (Public Facing), Seer (Public Facing) | `jellyfin-users` | Friends' dashboard tiles |
+| Homelab apps (Proxy provider) | `homelab-admins` | Forward auth for every *arr app, SABnzbd, qBittorrent, Homepage… |
+| Grafana | `homelab-admins` | OIDC login |
+| Immich | `immich-users` | OIDC login |
+| LDAP | `jellyfin-users` + user `ldapservice` | Who can bind through the outpost (Jellyfin, Moonfin, TV apps, Seerr) |
+| Bookstack, Jellystat, Moonfin, Seerr (Request), Navidrome, Vaultwarden, Jellyfin (Public Facing) | `homelab-admins` | Admin tiles (the apps have their own logins or are LAN/Tailscale only) |
 
 ## App integrations (phases)
 
