@@ -27,6 +27,15 @@ x-authentik-env: &authentik-env
   AUTHENTIK_WEB__BASE_URL: https://auth.${DOMAIN:?DOMAIN is not set in nas/authentik/.env}
   AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+  # Email (password-reset links). Brevo SMTP relay, STARTTLS on 587. Secrets live in .env only.
+  AUTHENTIK_EMAIL__HOST: ${AUTHENTIK_EMAIL_HOST:?AUTHENTIK_EMAIL_HOST is not set in nas/authentik/.env}
+  AUTHENTIK_EMAIL__PORT: "587"
+  AUTHENTIK_EMAIL__USE_TLS: "true"
+  AUTHENTIK_EMAIL__USE_SSL: "false"
+  AUTHENTIK_EMAIL__TIMEOUT: "10"
+  AUTHENTIK_EMAIL__USERNAME: ${AUTHENTIK_EMAIL_USERNAME:?AUTHENTIK_EMAIL_USERNAME is not set in nas/authentik/.env}
+  AUTHENTIK_EMAIL__PASSWORD: ${AUTHENTIK_EMAIL_PASSWORD:?AUTHENTIK_EMAIL_PASSWORD is not set in nas/authentik/.env}
+  AUTHENTIK_EMAIL__FROM: ${AUTHENTIK_EMAIL_FROM:?AUTHENTIK_EMAIL_FROM is not set in nas/authentik/.env}
   # Authentik must run in UTC: don't set TZ or mount /etc/localtime.
 
 services:

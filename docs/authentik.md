@@ -343,6 +343,50 @@ New friends: invitation without username → they log in to Jellyfin once (accou
 ### H. Wizarr retired (Dec 26, 2026)
 Removed from compose, Caddy (`invite.`), DDNS and the public probes; its runbook is gone. Existing Jellyfin accounts were unaffected (Wizarr only created them). Manual leftovers: Cloudflare `invite` A record, Pi-hole `invite.` record, the Beelink's `targets/public.yml` line, Jellyfin API key "Wizarr", and `/opt/appdata/wizarr` (delete after a restic run).
 
+## Password reset (self-service, by email)
+
+Friends reset their own password from the login page: **Forgot username or password?** → their
+username or email → a link by email (valid 30 minutes) → new password. The new password works
+everywhere Authentik does, including Jellyfin/Moonfin through LDAP. Jellyfin's own "Forgot
+password" does not help LDAP users; ignore it.
+
+### A. Email (NAS)
+
+1. Brevo → **Senders, domains & dedicated IPs**: the From address must be a verified sender
+   (or the whole domain authenticated with its DKIM/SPF records in Cloudflare).
+2. Brevo → **SMTP & API → SMTP**: note the Login, then **Generate a new SMTP key** named `authentik`.
+3. Add the four `AUTHENTIK_EMAIL_*` lines from `.env.example` to `nas/authentik/.env`
+   (key into Vaultwarden too), then:
+   ```bash
+   cd /opt/stacks/nas/authentik && docker compose up -d
+   docker compose exec worker ak test_email you@example.com     # your own address
+   ```
+   No email within a minute → `docker compose logs --tail 30 worker | grep -i -E 'smtp|email'`.
+
+### B. Recovery flow (admin UI)
+
+1. **Customization → Blueprints → Create**: name `recovery-email`, path
+   `example/flows-recovery-email-verification.yaml` (ships inside the image), **Enabled** → Create.
+   It builds the flow `default-recovery-flow`: identify → email link → new password → log in.
+2. **Flows and Stages → Stages → `default-recovery-identification` → Edit**: turn on
+   **Pretend user exists**, so the form doesn't reveal which usernames are real.
+3. **System → Brands → your brand → Edit → Default flows → Recovery flow**: `default-recovery-flow`.
+4. If the login page shows no "Forgot username or password?" link: **Stages →
+   `default-authentication-identification` → Edit → Recovery flow** → `default-recovery-flow`.
+
+### C. Test (with ldaptest, before telling friends)
+
+1. Private window → `https://auth.<your-domain>` → **Forgot username or password?** → `ldaptest`.
+2. The email arrives (check spam). Open the link, set a new password, land on the dashboard.
+3. Moonfin or Jellyfin web: sign in as `ldaptest` with the **new** password. If the old one still
+   works or the new one fails, the outpost cached it: `docker compose restart ldap`, try again.
+4. Try an unknown username: the page should say the same thing as for a real one.
+
+### D. Admin fallback
+
+Directory → Users → them → **Create recovery link** (the same flow, sent by you), or
+**Set password** for a temporary one they change at `auth.<your-domain>` → Settings.
+
 ## Upgrades
 
 One minor version at a time (2026.11.x → next release → ...), never skip. Read the release notes, run `backup.sh`, bump `AUTHENTIK_TAG` in `.env`, then:
