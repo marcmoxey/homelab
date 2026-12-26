@@ -117,9 +117,9 @@ Admin → *Directory* → *Users* → *Create* (username, name, email) → open 
 
 | Phase | App | Method | Status |
 |---|---|---|---|
-| 2 | Grafana (Beelink) | OIDC (native), group `homelab-admins` only | ready (see below) |
-| 3 | Immich | OIDC (native) | planned |
-| 4 | Sonarr, Radarr, Prowlarr, SABnzbd, Houndarr | Forward auth via Caddy (embedded outpost), internal-only hostnames | planned |
+| 2 | Grafana (Beelink) | OIDC (native), group `homelab-admins` only | ✅ done |
+| 3 | Immich | OIDC (native), group `homelab-admins` only, still Tailscale/LAN-only | ✅ done |
+| 4 | Sonarr, Radarr, Prowlarr, SABnzbd, qBittorrent, Bazarr, Houndarr, Clonarr, Jellystat, Homepage | Forward auth via Caddy (embedded outpost, domain level), internal-only names, wildcard cert | ready (see below) |
 | 5 | Jellyfin (+ Moonfin, TV apps), Seerr | **Option B:** Authentik LDAP outpost (own container, no socket) + Jellyfin LDAP plugin. One password everywhere; Seerr logs in through Jellyfin. Existing friends matched by username, then Wizarr retired | planned |
 
 ## Phase 2: Grafana
@@ -157,6 +157,103 @@ docker exec grafana wget -qO- "https://auth.$(grep ^DOMAIN= .env | cut -d= -f2)/
 | `redirect_uri` mismatch | The URL you open Grafana with must match `GRAFANA_ROOT_URL` and the Strict redirect URI exactly |
 | `Login failed: role is empty` / user not authorized | User isn't in `homelab-admins`, or the `profile` scope is missing on the provider |
 | Grafana log: `dial tcp ... timeout` to the token URL | Beelink can't reach `192.168.0.231:443`: check the `wget` test above and Caddy |
+
+## Phase 4: forward auth for the internal apps
+
+Every internal web UI gets an Authentik login (password + MFA, group `homelab-admins`) in front of it,
+at a new name, from home and over Tailscale. **The old addresses keep working** and the apps no longer publish ports.
+
+| App | New address | Old address (still works) | Skips the login (needs the app's API key) |
+|---|---|---|---|
+| Sonarr | `https://sonarr.<your-domain>` | `http://nas:8989` | `/api/*`, `/ping`, `/feed/*` |
+| Radarr | `https://radarr.<your-domain>` | `http://nas:7878` | `/api/*`, `/ping`, `/feed/*` |
+| Prowlarr | `https://prowlarr.<your-domain>` | `http://nas:9696` | `/api/*`, `/ping`, `/<id>/api`, `/<id>/download` |
+| SABnzbd | `https://sabnzbd.<your-domain>` | `http://nas:8085` | `/api`, `/sabnzbd/api` |
+| qBittorrent | `https://qbit.<your-domain>` | `http://nas:8090` | `/api/v2/*` (qBittorrent's own login still applies) |
+| Bazarr | `https://bazarr.<your-domain>` | `http://nas:6767` | `/api/*` |
+| Houndarr | `https://houndarr.<your-domain>` | `http://nas:8877` | `/api/health` |
+| Clonarr | `https://clonarr.<your-domain>` | `http://nas:6060` | — |
+| Jellystat | `https://jellystat.<your-domain>` | `http://nas:3001` | — |
+| Homepage | `https://home.<your-domain>` | `http://nas:3000` | — |
+
+How it works:
+- **Names exist only in Pi-hole**, never in public DNS. Caddy gets one **wildcard certificate** (`*.<your-domain>`) through Cloudflare DNS-01, so the names don't appear in certificate transparency logs either.
+- Caddy answers **403** to anything not from LAN, Docker or Tailscale, even with a forged Host header.
+- **Old ports are Caddy now:** API paths pass straight to the app, everything else redirects to the new name. Apps keep talking to each other by container name (`sonarr:8989`, `gluetun:8090`), which never went through these ports.
+- The apps' own logins stay on. Optional later: Sonarr/Radarr/Prowlarr *Authentication* → *External* to skip the second login (safe now, because every UI path goes through Authentik).
+
+### Rollout (in this order)
+
+**1. Cloudflare token** (DNS-01): Cloudflare → *My Profile → API Tokens → Create Token → Custom*:
+Permissions **Zone · Zone · Read** and **Zone · DNS · Edit**, Zone Resources **Include · Specific zone · <your-domain>**. A separate token from DDNS, so each can be revoked alone.
+```bash
+cd /opt/stacks/nas/media && nano .env      # CADDY_CLOUDFLARE_TOKEN=<token>   (Vaultwarden too)
+```
+
+**2. Pi-hole (on the Pi only)**: *Settings → Local DNS Records*, each → `192.168.0.231`:
+`sonarr`, `radarr`, `prowlarr`, `sabnzbd`, `qbit`, `bazarr`, `houndarr`, `clonarr`, `jellystat`, `home` (+ `.<your-domain>`). Then on the Beelink `docker restart nebula-sync`.
+
+**3. Authentik** (`https://auth.<your-domain>/if/admin/`):
+- *Applications → Create with provider*: name `Homelab apps`, slug `homelab-apps`, provider type **Proxy**
+  → mode **Forward auth (domain level)**, Authentication URL `https://auth.<your-domain>`, Cookie domain `<your-domain>`
+  → bind group **`homelab-admins`**
+- *Applications → Outposts* → `authentik Embedded Outpost` → edit → *Applications*: add **Homelab apps**.
+  In *Advanced settings* set `authentik_host: https://auth.<your-domain>/`.
+
+**4. App settings that check the hostname** (before the switch, or their UI refuses the new name):
+- SABnzbd: *Config → Special → host_whitelist* → add `sabnzbd.<your-domain>` → Save (restart SAB if asked).
+
+**5. Build Caddy with the Cloudflare module and check the config:**
+```bash
+cd /opt/stacks && git pull && cd nas/media
+docker compose build caddy
+docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile   # must end with "Valid configuration"
+```
+
+**6. Switch** (apps first so they release their ports, then Caddy; ~1 min of downtime for these UIs):
+```bash
+docker compose up -d sonarr radarr prowlarr sabnzbd bazarr houndarr clonarr jellystat homepage gluetun qbittorrent
+docker compose up -d caddy
+docker compose ps --format '{{.Name}}\t{{.Status}}' | sort
+docker compose logs caddy --since 3m 2>&1 | grep -iE 'certificate obtained|could not get certificate' | grep -o '"identifier":"[^"]*"\|certificate obtained successfully\|could not get certificate' | sort | uniq -c
+```
+Expect `certificate obtained successfully` for `*.<your-domain>`.
+
+**7. Test at home:** `https://sonarr.<your-domain>` → Authentik login → Sonarr. `http://nas:8989` → redirects there.
+Homepage widgets, Seerr requests and Bazarr still work (they use the API). From the phone on cellular **without** Tailscale: nothing answers (no public DNS).
+
+**8. Tailscale (away from home):**
+```bash
+# NAS: route just the NAS's LAN IP over Tailscale (keeps your other flags)
+sudo tailscale set --advertise-routes=192.168.0.231/32
+```
+Tailscale admin console:
+- *Machines → nas → Edit route settings* → approve `192.168.0.231/32`
+- *DNS → Nameservers → Add nameserver → Custom*: `100.66.160.124` (Beelink Pi-hole), **Restrict to domain** `<your-domain>` (split DNS)
+
+Test on the phone, cellular + Tailscale on: `https://sonarr.<your-domain>` → login → Sonarr. Bonus: `https://auth.<your-domain>/if/admin/` now works away from home too (the request arrives over Tailscale, not the internet).
+
+**9. Monitoring (Beelink):** probes for SABnzbd and qBittorrent changed (`/` redirects now).
+```bash
+cd /opt/stacks && git pull && cd monitoring
+./blackbox/render.sh && docker compose restart blackbox prometheus
+```
+
+### Rollback
+```bash
+cd /opt/stacks && git revert --no-edit <phase-4 commit> && cd nas/media
+docker compose up -d caddy          # releases the old ports first this time
+docker compose up -d                # apps publish their ports again
+```
+
+| Problem | Fix |
+|---|---|
+| Authentik page says *Not Found* after login | Embedded outpost doesn't have *Homelab apps*, or `authentik_host` is wrong |
+| Redirect loop between app and `auth.` | Cookie domain must be `<your-domain>` (no leading dot, no `auth.`) |
+| SABnzbd: *Access denied - Hostname verification failed* | Step 4 (host_whitelist) |
+| `could not get certificate` with `403`/`authentication` | Cloudflare token permissions or zone; check step 1 |
+| `403 Forbidden` at home | Your device isn't using the Pi-hole (resolves to the public IP) |
+| Away: name doesn't resolve | Split DNS not set, or Tailscale off |
 
 ## Upgrades
 

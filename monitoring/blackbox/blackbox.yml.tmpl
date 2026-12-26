@@ -7,6 +7,14 @@ modules:
       preferred_ip_protocol: ip4
       valid_status_codes: []      # empty = any 2xx counts as success
 
+  http_up:                        # app answers at all (2xx, or 401/403 = up but wants a login)
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200, 204, 401, 403]
+      no_follow_redirects: true
+
   dns_local:
     prober: dns
     timeout: 5s

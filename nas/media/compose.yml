@@ -9,9 +9,7 @@ services:
     volumes:
       - /opt/appdata/media/sabnzbd:/config
       - /data/usenet:/data/usenet
-    ports:
-      - "192.168.0.231:8085:8080"
-      - "100.105.219.6:8085:8080"
+    # ports: none. Caddy serves the old address http://nas:8085 (docs/authentik.md, Phase 4)
     restart: unless-stopped
 
 
@@ -24,9 +22,7 @@ services:
       - TZ=America/New_York
     volumes:
       - /opt/appdata/media/prowlarr:/config
-    ports:
-      - "192.168.0.231:9696:9696"
-      - "100.105.219.6:9696:9696"
+    # ports: none. Caddy serves the old address http://nas:9696 (docs/authentik.md, Phase 4)
     restart: unless-stopped
 
   radarr:
@@ -39,9 +35,7 @@ services:
     volumes:
       - /opt/appdata/media/radarr:/config
       - /data:/data
-    ports:
-      - "192.168.0.231:7878:7878"
-      - "100.105.219.6:7878:7878"
+    # ports: none. Caddy serves the old address http://nas:7878 (docs/authentik.md, Phase 4)
     restart: unless-stopped
 
   sonarr:
@@ -54,9 +48,7 @@ services:
     volumes:
       - /opt/appdata/media/sonarr:/config
       - /data:/data
-    ports:
-      - "192.168.0.231:8989:8989"
-      - "100.105.219.6:8989:8989"
+    # ports: none. Caddy serves the old address http://nas:8989 (docs/authentik.md, Phase 4)
     restart: unless-stopped
 
   jellyfin:
@@ -115,9 +107,7 @@ services:
     volumes:
       - /opt/appdata/media/bazarr:/config
       - /data:/data                              # writes .srt files next to the videos
-    ports:
-      - "192.168.0.231:6767:6767"
-      - "100.105.219.6:6767:6767"
+    # ports: none. Caddy serves the old address http://nas:6767 (docs/authentik.md, Phase 4)
     restart: unless-stopped
   
 
@@ -142,9 +132,7 @@ services:
       - TZ=America/New_York
     volumes:
       - /opt/appdata/media/houndarr:/data
-    ports:
-      - "192.168.0.231:8877:8877"
-      - "100.105.219.6:8877:8877"
+    # ports: none. Caddy serves the old address http://nas:8877 (docs/authentik.md, Phase 4)
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -169,9 +157,7 @@ services:
       - TZ=America/New_York
     volumes:
       - /opt/appdata/media/clonarr:/config
-    ports:
-      - "192.168.0.231:6060:6060"
-      - "100.105.219.6:6060:6060"
+    # ports: none. Caddy serves the old address http://nas:6060 (docs/authentik.md, Phase 4)
     restart: unless-stopped
 
   jellystat-db:
@@ -196,19 +182,19 @@ services:
       - TZ=America/New_York
     volumes:
       - /opt/appdata/media/jellystat/backup:/app/backend/backup-data
-    ports:
-      - "192.168.0.231:3001:3000"
-      - "100.105.219.6:3001:3000"
+    # ports: none. Caddy serves the old address http://nas:3001 (docs/authentik.md, Phase 4)
     depends_on:
       - jellystat-db
     restart: unless-stopped
 
   caddy:
     build: ./caddy
-    image: homelab/caddy-crowdsec:2.11.9
+    image: homelab/caddy:2.11.9-crowdsec-cloudflare
     container_name: caddy
     environment:
       - CROWDSEC_API_KEY=${CROWDSEC_CADDY_KEY}
+      # DNS-01 for the *.<domain> wildcard cert (internal names). Token: Zone.Zone:Read + Zone.DNS:Edit, this zone only.
+      - CADDY_CLOUDFLARE_TOKEN=${CADDY_CLOUDFLARE_TOKEN:?CADDY_CLOUDFLARE_TOKEN is not set in nas/media/.env}
       - DOMAIN=${DOMAIN:?DOMAIN is not set in nas/media/.env}
     depends_on:
       - crowdsec
@@ -221,6 +207,28 @@ services:
       - "192.168.0.231:80:80"
       - "192.168.0.231:443:443"
       - "192.168.0.231:443:443/udp"
+      # Old app addresses (http://nas:<port>): API passes through, the rest redirects to
+      # https://<app>.<domain> behind Authentik. LAN + Tailscale only.
+      - "192.168.0.231:8085:8085"
+      - "100.105.219.6:8085:8085"
+      - "192.168.0.231:8090:8090"
+      - "100.105.219.6:8090:8090"
+      - "192.168.0.231:9696:9696"
+      - "100.105.219.6:9696:9696"
+      - "192.168.0.231:7878:7878"
+      - "100.105.219.6:7878:7878"
+      - "192.168.0.231:8989:8989"
+      - "100.105.219.6:8989:8989"
+      - "192.168.0.231:6767:6767"
+      - "100.105.219.6:6767:6767"
+      - "192.168.0.231:8877:8877"
+      - "100.105.219.6:8877:8877"
+      - "192.168.0.231:6060:6060"
+      - "100.105.219.6:6060:6060"
+      - "192.168.0.231:3001:3001"
+      - "100.105.219.6:3001:3001"
+      - "192.168.0.231:3000:3000"
+      - "100.105.219.6:3000:3000"
     networks:
       default:
         aliases:
@@ -243,9 +251,7 @@ services:
       - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8090/api/v2/app/setPreferences 2>&1'
       - FIREWALL_INPUT_PORTS=8090
       - TZ=America/New_York
-    ports:
-      - 192.168.0.231:8090:8090
-      - 100.105.219.6:8090:8090
+    # ports: none. Caddy serves the old address http://nas:8090 (docs/authentik.md, Phase 4)
     volumes:
       - /opt/appdata/media/gluetun:/gluetun
     restart: unless-stopped
@@ -308,7 +314,7 @@ services:
     container_name: homepage
     restart: unless-stopped
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: nas:3000,192.168.0.231:3000,100.105.219.6:3000
+      HOMEPAGE_ALLOWED_HOSTS: home.${DOMAIN},nas:3000,192.168.0.231:3000,100.105.219.6:3000
       PUID: 1000
       PGID: 1000
       HOMEPAGE_VAR_JELLYFIN_KEY: ${HOMEPAGE_JELLYFIN_KEY}
@@ -322,9 +328,7 @@ services:
     volumes:
       - ./homepage:/app/config
       - /data:/data:ro              # read-only, only for the free-space bar
-    ports:
-      - 192.168.0.231:3000:3000
-      - 100.105.219.6:3000:3000
+    # ports: none. Caddy serves the old address http://nas:3000 (docs/authentik.md, Phase 4)
 
 
 

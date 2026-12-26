@@ -64,3 +64,247 @@ auth.{$DOMAIN} {
 		reverse_proxy authentik-server:9000
 	}
 }
+
+# ============================================================================
+# Internal apps behind Authentik (docs/authentik.md, Phase 4)
+#
+# - Names like sonarr.<domain> exist ONLY in Pi-hole (home + Tailscale split DNS),
+#   never in public DNS. One wildcard certificate via Cloudflare DNS-01, so the
+#   names don't show up in certificate transparency logs either.
+# - LAN/Tailscale only: anything else gets 403, even with a forged Host header.
+# - Web UI: Authentik forward auth (domain-level provider "Homelab apps", group homelab-admins).
+# - API paths skip the login (they need the app's API key anyway), so Homepage,
+#   Seerr, Prometheus and phone apps keep working.
+# - The old addresses (http://nas:8989 etc.) are now served by Caddy: API paths pass
+#   straight through, everything else redirects to the new name. The apps
+#   themselves no longer publish any port.
+# ============================================================================
+
+# Authentik forward auth. Must be used inside `route` so the order holds.
+(authentik_fwd) {
+	reverse_proxy /outpost.goauthentik.io/* authentik-server:9000
+	forward_auth authentik-server:9000 {
+		uri /outpost.goauthentik.io/auth/caddy
+		# Capitalization matters, otherwise the headers arrive empty.
+		copy_headers X-Authentik-Username X-Authentik-Groups X-Authentik-Entitlements X-Authentik-Email X-Authentik-Name X-Authentik-Uid X-Authentik-Jwt X-Authentik-Meta-Jwks X-Authentik-Meta-Outpost X-Authentik-Meta-Provider X-Authentik-Meta-App X-Authentik-Meta-Version
+		# No trusted_proxies on purpose: clients can't forge X-Forwarded-Host.
+	}
+}
+
+*.{$DOMAIN} {
+	import logging
+	tls {
+		dns cloudflare {env.CADDY_CLOUDFLARE_TOKEN}
+		resolvers 1.1.1.1
+	}
+
+	# Only LAN, Docker networks and Tailscale. Checked before anything else.
+	@outside not remote_ip private_ranges 100.64.0.0/10
+	handle @outside {
+		respond "Forbidden" 403
+	}
+
+	@sonarr host sonarr.{$DOMAIN}
+	handle @sonarr {
+		route {
+			@sonarr_api path /api/* /ping /feed/*
+			reverse_proxy @sonarr_api sonarr:8989
+			import authentik_fwd
+			reverse_proxy sonarr:8989
+		}
+	}
+
+	@radarr host radarr.{$DOMAIN}
+	handle @radarr {
+		route {
+			@radarr_api path /api/* /ping /feed/*
+			reverse_proxy @radarr_api radarr:7878
+			import authentik_fwd
+			reverse_proxy radarr:7878
+		}
+	}
+
+	@prowlarr host prowlarr.{$DOMAIN}
+	handle @prowlarr {
+		route {
+			@prowlarr_idx path_regexp ^/[0-9]+/(api|download)
+			@prowlarr_api path /api/* /ping
+			reverse_proxy @prowlarr_api prowlarr:9696
+			reverse_proxy @prowlarr_idx prowlarr:9696
+			import authentik_fwd
+			reverse_proxy prowlarr:9696
+		}
+	}
+
+	@sabnzbd host sabnzbd.{$DOMAIN}
+	handle @sabnzbd {
+		route {
+			@sabnzbd_api path /api /api/* /sabnzbd/api
+			reverse_proxy @sabnzbd_api sabnzbd:8080
+			import authentik_fwd
+			reverse_proxy sabnzbd:8080
+		}
+	}
+
+	@qbit host qbit.{$DOMAIN}
+	handle @qbit {
+		route {
+			@qbit_api path /api/v2/*
+			reverse_proxy @qbit_api gluetun:8090
+			import authentik_fwd
+			reverse_proxy gluetun:8090
+		}
+	}
+
+	@bazarr host bazarr.{$DOMAIN}
+	handle @bazarr {
+		route {
+			@bazarr_api path /api/*
+			reverse_proxy @bazarr_api bazarr:6767
+			import authentik_fwd
+			reverse_proxy bazarr:6767
+		}
+	}
+
+	@houndarr host houndarr.{$DOMAIN}
+	handle @houndarr {
+		route {
+			@houndarr_api path /api/health
+			reverse_proxy @houndarr_api houndarr:8877
+			import authentik_fwd
+			reverse_proxy houndarr:8877
+		}
+	}
+
+	@clonarr host clonarr.{$DOMAIN}
+	handle @clonarr {
+		route {
+			import authentik_fwd
+			reverse_proxy clonarr:6060
+		}
+	}
+
+	@jellystat host jellystat.{$DOMAIN}
+	handle @jellystat {
+		route {
+			import authentik_fwd
+			reverse_proxy jellystat:3000
+		}
+	}
+
+	@home host home.{$DOMAIN}
+	handle @home {
+		route {
+			import authentik_fwd
+			reverse_proxy homepage:3000
+		}
+	}
+
+	# Any other name under the wildcard
+	handle {
+		respond "Not found" 404
+	}
+}
+
+# --- Old addresses (http://nas:<port>, http://192.168.0.231:<port>, Tailscale IP) ---
+# Same LAN/Tailscale check. API paths go straight to the app, the rest redirects.
+(old_port_guard) {
+	@outside not remote_ip private_ranges 100.64.0.0/10
+	respond @outside "Forbidden" 403
+}
+
+http://:8989 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/* /ping /feed/*
+		reverse_proxy @api sonarr:8989
+		redir https://sonarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:7878 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/* /ping /feed/*
+		reverse_proxy @api radarr:7878
+		redir https://radarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:9696 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/* /ping
+		reverse_proxy @api prowlarr:9696
+		@idx path_regexp ^/[0-9]+/(api|download)
+		reverse_proxy @idx prowlarr:9696
+		redir https://prowlarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:8085 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api /api/* /sabnzbd/api
+		reverse_proxy @api sabnzbd:8080
+		redir https://sabnzbd.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:8090 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/v2/*
+		reverse_proxy @api gluetun:8090
+		redir https://qbit.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:6767 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/*
+		reverse_proxy @api bazarr:6767
+		redir https://bazarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:8877 {
+	import logging
+	route {
+		import old_port_guard
+		@api path /api/health
+		reverse_proxy @api houndarr:8877
+		redir https://houndarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:6060 {
+	import logging
+	route {
+		import old_port_guard
+		redir https://clonarr.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:3001 {
+	import logging
+	route {
+		import old_port_guard
+		redir https://jellystat.{$DOMAIN}{uri} 302
+	}
+}
+
+http://:3000 {
+	import logging
+	route {
+		import old_port_guard
+		redir https://home.{$DOMAIN}{uri} 302
+	}
+}
