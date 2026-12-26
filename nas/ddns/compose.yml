@@ -11,6 +11,7 @@ services:
       - DOMAINS=watch.${DOMAIN:?DOMAIN is not set in nas/ddns/.env},request.${DOMAIN},music.${DOMAIN},auth.${DOMAIN}
       - PROXIED=false
       - IP6_PROVIDER=none
+      - DETECTION_TIMEOUT=15s          # default 5s; a slow Cloudflare trace once sent a false "DOWN" (runbook: ddns-down.md)
       - HEALTHCHECKS=${HEALTHCHECKS}
       - TZ=America/New_York
     restart: unless-stopped
