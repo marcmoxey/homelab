@@ -8,7 +8,7 @@ services:
     ports:
       - "53:53/tcp"
       - "53:53/udp"
-      - "192.168.0.11:8081:80/tcp"
+      - "100.66.160.124:8081:80/tcp"   # admin UI over Tailscale only (WireGuard-encrypted); no plain-HTTP LAN port
     volumes:
       - /opt/appdata/pihole:/etc/pihole
     restart: unless-stopped
@@ -17,7 +17,10 @@ services:
     image: ghcr.io/lovelaze/nebula-sync:v0.11.3
     container_name: nebula-sync
     environment:
-      PRIMARY: "http://192.168.0.112|${PRIMARY_PASSWORD:?PRIMARY_PASSWORD is not set}"
+      # The Pi over Tailscale + HTTPS: its admin password never crosses the LAN in plain text.
+      # Pi-hole's own cert is self-signed, so skip verification (the WireGuard tunnel authenticates the Pi).
+      PRIMARY: "https://100.83.17.99|${PRIMARY_PASSWORD:?PRIMARY_PASSWORD is not set}"
+      CLIENT_SKIP_TLS_VERIFICATION: "true"
       REPLICAS: "http://pihole:80|${PIHOLE_PASSWORD:?PIHOLE_PASSWORD is not set}"
       FULL_SYNC: "true"
       RUN_GRAVITY: "true"
