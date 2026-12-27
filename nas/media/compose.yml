@@ -312,6 +312,7 @@ services:
       HOMEPAGE_VAR_BAZARR_KEY: ${HOMEPAGE_BAZARR_KEY}
       HOMEPAGE_VAR_SABNZBD_KEY: ${HOMEPAGE_SABNZBD_KEY}
       HOMEPAGE_VAR_QBIT_KEY: ${HOMEPAGE_QBIT_KEY}
+      HOMEPAGE_VAR_VAULTWARDEN_URL: ${HOMEPAGE_VAULTWARDEN_URL:?HOMEPAGE_VAULTWARDEN_URL is not set in nas/media/.env}
     volumes:
       - ./homepage:/app/config
       - /data:/data:ro              # read-only, only for the free-space bar

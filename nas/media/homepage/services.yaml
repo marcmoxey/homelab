@@ -102,6 +102,23 @@
         description: Music
         siteMonitor: http://navidrome:4533/ping
 
+- Personal:
+    - Vaultwarden:
+        icon: vaultwarden.png
+        href: "{{HOMEPAGE_VAR_VAULTWARDEN_URL}}"   # tailscale serve name, from .env (kept out of Git)
+        description: Passwords (Tailscale only)
+        # no siteMonitor: it listens on the NAS's 127.0.0.1 only; Prometheus probes it instead
+    - Immich:
+        icon: immich.png
+        href: http://nas:2283
+        description: Photos
+        siteMonitor: http://192.168.0.231:2283/api/server/ping
+    - BookStack:
+        icon: bookstack.png
+        href: http://nas:6875
+        description: Homelab notes
+        siteMonitor: http://192.168.0.231:6875/login
+
 - Security:
     - Authentik:
         icon: authentik.png
