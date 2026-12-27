@@ -4,6 +4,7 @@
 		api_url http://crowdsec:8080
 		api_key {env.CROWDSEC_API_KEY}
 		ticker_interval 15s
+		appsec_url http://crowdsec:7422
 	}
 }
 
@@ -21,6 +22,7 @@ watch.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
+		appsec
 		reverse_proxy jellyfin:8096
 	}
 }
@@ -29,6 +31,7 @@ request.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
+		appsec
 		reverse_proxy seerr:5055
 	}
 }
@@ -37,6 +40,7 @@ music.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
+		appsec
 		reverse_proxy navidrome:4533
 	}
 }
@@ -48,6 +52,7 @@ auth.{$DOMAIN} {
 	import logging
 	route {
 		crowdsec
+		appsec
 		@admin_outside {
 			path /if/admin /if/admin/*
 			not remote_ip private_ranges 100.64.0.0/10
