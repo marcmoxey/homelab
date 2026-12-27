@@ -141,10 +141,11 @@ New write-ups start from [`_TEMPLATE.md`](docs/postmortems/_TEMPLATE.md), which 
 
 | Date | What happened | Write-up |
 |---|---|---|
+| 2026-12-27 | CrowdSec AppSec rollout crash-looped CrowdSec: every public site HTTP 500 for ~3 min | [link](docs/postmortems/2026-12-27-appsec-crowdsec-crashloop.md) |
+| 2026-12-18 | CrowdSec banned a friend (Moonfin's Discover page looked like crawling) | [link](docs/postmortems/2026-12-18-crowdsec-banned-friend.md) |
 | 2026-12-07 | Pi-hole host powered off: home-wide DNS outage, misleading alerts | [link](docs/postmortems/2026-12-07-pihole-powered-off.md) |
 | 2026-12-04 | `invite.` stale DNS after IP change (config never applied) | [link](docs/postmortems/2026-12-04-invite-stale-dns.md) |
 | 2026-12-03 | CrowdSec banned the home IP (subtitle fonts looked like crawling) | [link](docs/postmortems/2026-12-03-crowdsec-banned-home-ip.md) |
-|---|---|---|
 | 2026-11-17 | Minecraft drill left the server down ~9 h | [link](docs/postmortems/2026-11-17-minecraft-down-drill.md) |
 | 2026-11-09 | Power loss: monitoring down ~10 h | [link](docs/postmortems/2026-11-09-power-loss-monitoring-outage.md) |
 | 2026-11-08 | Alertmanager / dead man's switch drill | [link](docs/postmortems/2026-11-08-alertmanager-deadmans-drill.md) |
