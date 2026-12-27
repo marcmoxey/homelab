@@ -17,7 +17,7 @@
 | Piece | Where | Details |
 |---|---|---|
 | Immich (4 containers) | NAS, `nas/immich/docker-compose.yml` + `.env` | `immich_server` (web + API), `immich_machine_learning` (faces, search), `immich_redis` (job queue), `immich_postgres` (database) |
-| Port | `192.168.0.231:2283` and `100.105.219.6:2283` | LAN + Tailscale only (bound to those IPs; UFW rules as well) |
+| Port | `100.105.219.6:2283` (Tailscale) + `https://photos.<your-domain>` via Caddy | No plain-HTTP LAN port since 2026-12-27 |
 | Photos and videos | ZFS pool, `/tank/photos` (`UPLOAD_LOCATION`) | Originals, thumbnails, encoded videos |
 | Database | NAS NVMe, `/opt/appdata/immich/postgres` (`DB_DATA_LOCATION`) | Albums, faces, people, metadata — **must stay on local disk, never a network share** |
 | Database backups | `/tank/photos/backups/` | Immich's built-in nightly database dumps (Administration → Settings → Backup) |

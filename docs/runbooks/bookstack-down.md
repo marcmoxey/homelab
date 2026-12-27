@@ -16,7 +16,7 @@ The **blackbox exporter** on the Beelink acts like a visitor: every 15 s it load
 
 | Piece | Where | Details |
 |---|---|---|
-| BookStack | NAS, `nas/bookstack/compose.yml` | Container `bookstack`, port 6875 (LAN + Tailscale only in UFW) |
+| BookStack | NAS, `nas/bookstack/compose.yml` | Container `bookstack`; `100.105.219.6:6875` (Tailscale) + `https://notes.<your-domain>` via Caddy; no LAN port since 2026-12-27 |
 | Database | NAS, same compose file | Container `bookstack-db` (MariaDB 11.8), no published port |
 | Data | NAS NVMe | `/opt/appdata/bookstack/config` (uploads, settings), `/opt/appdata/bookstack/db` (database files) |
 | Secrets | NAS, `nas/bookstack/.env` (git-ignored) | `APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` — copies in the password manager |

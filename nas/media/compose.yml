@@ -65,7 +65,6 @@ services:
     devices:
       - /dev/dri:/dev/dri
     ports:
-      - "192.168.0.231:8096:8096"
       - "100.105.219.6:8096:8096"
     restart: unless-stopped
 
@@ -78,7 +77,6 @@ services:
     volumes:
       - /opt/appdata/media/seerr:/app/config
     ports:
-      - "192.168.0.231:5055:5055"
       - "100.105.219.6:5055:5055"
     restart: unless-stopped
 
