@@ -102,7 +102,8 @@ friend → watch.<your-domain>
 
 ```
 visitor → Caddy ── bouncer asks CrowdSec "is this IP banned?" (refreshed every 15 s) → 403 if yes
-                └→ jellyfin / seerr
+                ├─ appsec: request checked against WAF rules (crowdsec:7422) → 403 if it matches
+                └→ jellyfin / seerr / navidrome / authentik
 CrowdSec engine ← reads Caddy JSON access logs + Jellyfin log_*.log ← + community blocklist
 ```
 
@@ -113,6 +114,7 @@ CrowdSec engine ← reads Caddy JSON access logs + Jellyfin log_*.log ← + comm
 | What it reads | `nas/media/crowdsec/acquis.yaml`: `/var/log/caddy/*.log` (type caddy), `/var/log/jellyfin/log_*.log` (type jellyfin) |
 | Never banned | `nas/media/crowdsec/whitelist.yaml`: `192.168.0.0/24` (home) and `100.64.0.0/10` (Tailscale) |
 | App-traffic whitelists | `seerr-api-whitelist.yaml` (Seerr 401/403 bursts), `jellyfin-attachments-whitelist.yaml`, `moonfin-whitelist.yaml` (`/Moonfin/…` and `/Items/*/Images/` on `watch.`), plus the hub's `crowdsecurity/jellyfin-whitelist` |
+| AppSec (WAF) | Since 2026-12-27 (second attempt). `nas/media/crowdsec/appsec.yaml` (listener `crowdsec:7422`, not published) + collection `crowdsecurity/appsec-virtual-patching`; `appsec_url` in the Caddyfile's global `crowdsec` block and `appsec` in the `watch`, `request`, `music`, `auth` routes. Config `crowdsecurity/virtual-patching` (not `appsec-default`, which needs rules we don't install and crash-looped CrowdSec on 2026-12-27, taking every public site to HTTP 500 for 3 min). `appsec_fail_open` in the Caddyfile: if CrowdSec is down the WAF is skipped instead of failing every request. Blocks known exploit requests even from whitelisted IPs (it checks requests, not IPs). Check: `curl -sI https://watch.<your-domain>/.env` → 403; `docker exec crowdsec cscli metrics show appsec`. False positive → note the rule name from `cscli alerts list`, then remove `appsec` from that site's route and `docker compose restart caddy` while you fix it |
 | Ban rules | `nas/media/crowdsec/profiles.yaml`: **1 h** bans, every ban → ntfy |
 | Ban notifications | `/opt/appdata/media/crowdsec/config/notifications/ntfy.yaml` (has the ntfy token, chmod 600, not in Git); example `nas/media/crowdsec/ntfy.yaml.example`. ntfy user `crowdsec`, write-only on `homelab-alerts` |
 | Bouncer | Caddy built with `github.com/hslatman/caddy-crowdsec-bouncer/http` (`nas/media/caddy/Dockerfile`), `route { crowdsec … }` in each site |

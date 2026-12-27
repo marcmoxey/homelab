@@ -1,0 +1,12 @@
+# CrowdSec AppSec (WAF). Caddy's `appsec` handler sends each request here before proxying it;
+# a rule match → 403 and the request never reaches the app. Listens on the compose network only.
+# Rules: crowdsecurity/appsec-virtual-patching (known CVEs and exploit paths, few false positives).
+# Generic rules (crowdsecurity/appsec-generic-rules) are deliberately NOT installed yet: add them
+# later only after watching `cscli metrics show appsec` for a while. Docs: docs/media.md → CrowdSec.
+listen_addr: 0.0.0.0:7422
+appsec_configs:
+  - crowdsecurity/virtual-patching   # NOT appsec-default: it needs crowdsecurity/experimental-* rules (2026-12-27 outage)
+name: caddy-appsec
+source: appsec
+labels:
+  type: appsec
