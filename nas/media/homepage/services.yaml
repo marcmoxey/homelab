@@ -119,6 +119,17 @@
         description: Homelab notes
         siteMonitor: http://bookstack:80/login
 
+- Network:
+    - Pi-hole:
+        icon: pi-hole.png
+        href: "https://pihole.{{HOMEPAGE_VAR_DOMAIN}}/admin"
+        description: Primary DNS (Raspberry Pi)
+        # no siteMonitor: Prometheus already probes DNS on both Pi-holes (PiholeDown)
+    - Pi-hole backup:
+        icon: pi-hole.png
+        href: "https://pihole-backup.{{HOMEPAGE_VAR_DOMAIN}}/admin"
+        description: Replica on the Beelink (synced hourly)
+
 - Security:
     - Authentik:
         icon: authentik.png
