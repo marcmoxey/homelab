@@ -8,7 +8,7 @@ One login (with MFA) for the homelab apps, for me and for friends.
 | Containers | `authentik-server` (web + API + embedded outpost), `authentik-worker` (background jobs), `authentik-db` (PostgreSQL) |
 | Data | NVMe: `/opt/appdata/authentik/{postgres,data,certs}` |
 | Public URL | `https://auth.<your-domain>`: Caddy + CrowdSec → `authentik-server:9000` |
-| Admin UI | `http://nas:9000/if/admin/` (LAN/Tailscale). From the internet, Caddy answers **403** on `/if/admin/` |
+| Admin UI | `https://auth.<your-domain>/if/admin/` from the LAN or Tailscale; direct `http://100.105.219.6:9000` over Tailscale only (no LAN port since 2026-12-27). From the internet, Caddy answers **403** on `/if/admin/` |
 | Ports | `9000` on `192.168.0.231` + `100.105.219.6`; metrics `9300` on Tailscale only. **No Docker socket** |
 | Backups | `nas/authentik/backup.sh` nightly 03:30 → `/tank/backups/authentik/` (14 kept) → restic → B2 |
 | Monitoring | `ServiceDown{service="authentik"}` (LAN probe), `ServiceDown{service="authentik-public"}` (internet path), job `authentik` for metrics |
@@ -60,13 +60,13 @@ docker compose config >/dev/null && echo OK   # any "variable is not set" = stop
 docker compose pull && docker compose up -d
 docker compose ps                     # all three "healthy"/"running"
 docker compose logs -f server         # wait for "Starting authentik server", Ctrl-C
-curl -fsS http://192.168.0.231:9000/-/health/ready/ && echo READY
+curl -fsS http://100.105.219.6:9000/-/health/ready/ && echo READY
 ```
 
 ### 5. Create the admin account (LAN only)
-Open **`http://192.168.0.231:9000/`** in a private window. Since 2026.5 the root URL forwards to `/setup`, which starts the setup flow. **Don't** open `/if/flow/initial-setup/` directly (it answers *Request has been denied*) and **don't** use `ak changepassword` first (setup then never completes and `/` loops into a 500 error; the fix is wiping `/opt/appdata/authentik/postgres` and starting over).
+Open **`http://100.105.219.6:9000/`** (Tailscale) in a private window. Since 2026.5 the root URL forwards to `/setup`, which starts the setup flow. **Don't** open `/if/flow/initial-setup/` directly (it answers *Request has been denied*) and **don't** use `ak changepassword` first (setup then never completes and `/` loops into a 500 error; the fix is wiping `/opt/appdata/authentik/postgres` and starting over).
 
-Set the email and a long password (from Vaultwarden). Leave **Base URL** at `http://192.168.0.231:9000` for now: the public name doesn't work yet, and setting it here can lock you out. It gets switched in step 7. This creates the user `akadmin`.
+Set the email and a long password (from Vaultwarden). Leave **Base URL** at `http://100.105.219.6:9000` for now: the public name doesn't work yet, and setting it here can lock you out. It gets switched in step 7. This creates the user `akadmin`.
 
 ### 6. Harden before going public
 1. **Your MFA:** top right → *Settings* → *MFA Devices* → enroll **TOTP** (authenticator app) and, if you like, a **passkey**. Also create **static recovery tokens** and store them off-NAS.
@@ -93,13 +93,13 @@ docker compose restart caddy
 docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose exec caddy wget -qO- http://127.0.0.1:2019/config/ | grep -o 'auth\.[a-z0-9.-]*' | sort -u   # must print the auth name
 ```
-Switch the Base URL: Admin (LAN, `http://192.168.0.231:9000/if/admin/`) → *System* → *Settings* → **Base URL** = `https://auth.<your-domain>` → Save. Until then the public name shows Authentik's *Not Found* page. (`AUTHENTIK_WEB__BASE_URL` in `.env` only fills the setting when it's empty; the UI value wins.)
+Switch the Base URL: Admin (Tailscale, `http://100.105.219.6:9000/if/admin/`) → *System* → *Settings* → **Base URL** = `https://auth.<your-domain>` → Save. Until then the public name shows Authentik's *Not Found* page. (`AUTHENTIK_WEB__BASE_URL` in `.env` only fills the setting when it's empty; the UI value wins.)
 
 Test from the **phone on cellular**:
 - `https://auth.<your-domain>` → Authentik login page, valid certificate
 - `https://auth.<your-domain>/if/admin/` → **403 Forbidden**
 - From the LAN, `https://auth.<your-domain>/if/admin/` → admin UI loads
-- Away from home on Tailscale, use `http://nas:9000/if/admin/` (the public name comes in via the internet, so Caddy blocks it)
+- At home and on Tailscale, use `https://auth.<your-domain>/if/admin/` (Pi-hole answers the NAS's LAN IP, so Caddy sees a private address); `http://100.105.219.6:9000/if/admin/` is the Tailscale fallback
 
 ### 8. Monitoring + backups
 ```bash
@@ -147,7 +147,7 @@ friend tiles.
 
 Grafana gets a **"Sign in with Authentik"** button. Only members of the Authentik group `homelab-admins` get in (as Admin); friends are refused twice: by Authentik (app bound to the group) and by Grafana (`ROLE_ATTRIBUTE_STRICT`). The local `admin` login stays as break-glass.
 
-### In Authentik (`http://nas:9000/if/admin/`)
+### In Authentik (`https://auth.<your-domain>/if/admin/`)
 1. *Directory* → *Groups* → **Create** `homelab-admins` → *Users* tab → add yourself.
 2. *Applications* → *Applications* → **Create with provider**:
    - Application: name `Grafana`, slug **`grafana`** (the sign-out URL uses it)

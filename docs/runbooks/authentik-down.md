@@ -71,7 +71,7 @@ docker compose start server worker
 - [ ] `docker compose ps` → all three running, DB healthy
 - [ ] Prometheus → Alerts → `ServiceDown{service="authentik"}` **Inactive**
 - [ ] **`[RESOLVED] ServiceDown` arrived on the phone**
-- [ ] Log in at `http://nas:9000` with MFA
+- [ ] Log in at `https://auth.<your-domain>/if/admin/` with MFA
 
 ## 5. Follow up
 - [ ] Real outage or drill? Postmortem in `docs/postmortems/YYYY-MM-DD-<name>.md`

@@ -23,14 +23,14 @@ The two machines talk over **Tailscale**. Internal services are bound to the LAN
 | 443 / 80 | Caddy → Jellyfin (`watch.<your-domain>`), Seerr (`request.<your-domain>`) , Navidrome (`music.<your-domain>`) and Authentik (`auth.<your-domain>`) | Family on smart TVs; automatic HTTPS, admin login blocked from outside, per-user lockouts, **CrowdSec** bans scanners and brute-force IPs before they reach the apps |
 | 25565 | Minecraft | Whitelisted game server |
 
-Vaultwarden is reachable only through `tailscale serve` (HTTPS, tailnet only); everything else is LAN + Tailscale.
+Vaultwarden is reachable only through `tailscale serve` (HTTPS, tailnet only); everything else is LAN + Tailscale, and **nothing on the LAN speaks plain HTTP**: every app has an HTTPS name through Caddy (`sonarr.`, `photos.`, `notes.`, `pihole.`…), and the direct ports are bound to the Tailscale IP only (WireGuard-encrypted).
 
 ## Storage
 
 | Dataset / disk | Mount | Used for |
 |---|---|---|
 | `tank/data` (recordsize 1M) | `/data` | Media library + Usenet downloads (TRaSH Guides hardlink layout) |
-| `tank/files` | `/tank/files` | Samba file share (SMB3 only, LAN + Tailscale) |
+| `tank/files` | `/tank/files` | Samba file share (SMB3 with encryption required, LAN + Tailscale) |
 | `tank/photos` | `/tank/photos` | Immich photo library + its database dumps |
 | `tank/gameservers` | `/tank/gameservers` | Game server data |
 | `tank/backups` | `/tank/backups` | Backups: Minecraft worlds, BookStack, Vaultwarden |

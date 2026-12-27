@@ -231,22 +231,25 @@ Every backup pings healthchecks.io on success, so a missed run alerts. They land
 
 ## Service quick links
 
-At home use `192.168.0.231` (NAS); away, turn on Tailscale and use `nas` or `100.105.219.6`. Logins are in Vaultwarden.
+Use the HTTPS names everywhere: at home they resolve through Pi-hole, away they work over Tailscale. Internal names answer `403` from the internet. Direct `http://100.105.219.6:<port>` still works over Tailscale for debugging; the LAN IP has no plain-HTTP app ports since 2026-12-27. Logins are in Vaultwarden.
 
 | Service | Browser | From other containers | Stack folder |
 | --- | --- | --- | --- |
 | Vaultwarden | https://nas.<tailnet>.ts.net | — | `nas/vaultwarden` |
-| Immich | http://nas:2283 | — | `nas/immich` |
-| BookStack | http://nas:6875 | — | `nas/bookstack` |
-| SABnzbd | http://nas:8085 | `sabnzbd:8080` | `nas/media` |
-| qBittorrent (via VPN) | http://nas:8090 | `gluetun:8090` | `nas/media` |
-| Prowlarr | http://nas:9696 | `prowlarr:9696` | `nas/media` |
-| Sonarr | http://nas:8989 | `sonarr:8989` | `nas/media` |
-| Radarr | http://nas:7878 | `radarr:7878` | `nas/media` |
-| Jellyfin | https://watch.<your-domain> (anywhere) or http://nas:8096 | `jellyfin:8096` | `nas/media` |
-| Seerr | https://request.<your-domain> (anywhere) or http://nas:5055 | `seerr:5055` | `nas/media` |
-| Navidrome (music) | https://music.<your-domain> (anywhere) or http://nas:4533 | `navidrome:4533` | `nas/media` |
-| Bazarr / Clonarr / Jellystat | http://nas:6767 / :6060 / :3001 | — | `nas/media` |
+| Authentik admin | https://auth.<your-domain>/if/admin/ (LAN/Tailscale; 403 from the internet) | `authentik-server:9000` | `nas/authentik` |
+| Pi-hole admin | https://pihole.<your-domain>/admin · https://pihole-backup.<your-domain>/admin | — | Pi (bare metal) · `monitoring/pihole` |
+| Homepage | https://home.<your-domain> | `homepage:3000` | `nas/media` |
+| Immich | https://photos.<your-domain> | — | `nas/immich` |
+| BookStack | https://notes.<your-domain> | — | `nas/bookstack` |
+| SABnzbd | https://sabnzbd.<your-domain> | `sabnzbd:8080` | `nas/media` |
+| qBittorrent (via VPN) | https://qbit.<your-domain> | `gluetun:8090` | `nas/media` |
+| Prowlarr | https://prowlarr.<your-domain> | `prowlarr:9696` | `nas/media` |
+| Sonarr | https://sonarr.<your-domain> | `sonarr:8989` | `nas/media` |
+| Radarr | https://radarr.<your-domain> | `radarr:7878` | `nas/media` |
+| Jellyfin | https://watch.<your-domain> (anywhere) | `jellyfin:8096` | `nas/media` |
+| Seerr | https://request.<your-domain> (anywhere) | `seerr:5055` | `nas/media` |
+| Navidrome (music) | https://music.<your-domain> (anywhere) | `navidrome:4533` | `nas/media` |
+| Bazarr / Clonarr / Jellystat | https://bazarr. / clonarr. / jellystat.<your-domain> | — | `nas/media` |
 | Minecraft | Game address on port 25565 (public) | `prominence2:25565` | `nas/gameservers/minecraft` |
 | File share | `smb://nas/nasfileshare` | — | `/etc/samba/smb.conf` (copy in `nas/samba`) |
 | Music share | `\\192.168.0.231\music` (= `/data/media/music`) | — | `/etc/samba/smb.conf` |

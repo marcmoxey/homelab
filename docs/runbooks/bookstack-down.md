@@ -95,7 +95,7 @@ then `docker exec bookstack php /app/www/artisan cache:clear`.
 ## 4. Verify (the incident isn't over until all are true)
 
 - [ ] `docker compose ps` → `bookstack` running, `bookstack-db` healthy
-- [ ] `http://nas:6875` loads and you can log in
+- [ ] `https://notes.<your-domain>` loads and you can log in
 - [ ] A recent page and an image on it open correctly
 - [ ] Prometheus → Alerts → `BookStackDown` **Inactive**
 - [ ] **`[RESOLVED] BookStackDown` arrived on the phone**

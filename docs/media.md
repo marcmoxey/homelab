@@ -18,16 +18,16 @@ mappings are needed anywhere**.
 
 | App | Browser | From other containers | Config (NVMe) | Data mount |
 |---|---|---|---|---|
-| SABnzbd | http://nas:8085 | `sabnzbd:8080` | `/opt/appdata/media/sabnzbd` | `/data/usenet` |
+| SABnzbd | https://sabnzbd.<your-domain> | `sabnzbd:8080` | `/opt/appdata/media/sabnzbd` | `/data/usenet` |
 | gluetun (VPN) | — (publishes qBittorrent's 8090) | `gluetun` | `/opt/appdata/media/gluetun` | none |
-| qBittorrent | http://nas:8090 | **`gluetun:8090`** (shares gluetun's network) | `/opt/appdata/media/qbittorrent` | `/data` |
-| Prowlarr | http://nas:9696 | `prowlarr:9696` | `/opt/appdata/media/prowlarr` | none |
-| Radarr | http://nas:7878 | `radarr:7878` | `/opt/appdata/media/radarr` | `/data` |
-| Sonarr | http://nas:8989 | `sonarr:8989` | `/opt/appdata/media/sonarr` | `/data` |
-| Jellyfin | http://nas:8096 | `jellyfin:8096` | `/opt/appdata/media/jellyfin` | `/data/media` (read-only) + `/dev/dri` |
-| Seerr | http://nas:5055 | `seerr:5055` | `/opt/appdata/media/seerr` | none |
-| Navidrome (music) | http://nas:4533 | `navidrome:4533` | `/opt/appdata/media/navidrome` | `/data/media/music` (read-only) |
-| Bazarr | http://nas:6767 | `bazarr:6767` | `/opt/appdata/media/bazarr` | `/data` |
+| qBittorrent | https://qbit.<your-domain> | **`gluetun:8090`** (shares gluetun's network) | `/opt/appdata/media/qbittorrent` | `/data` |
+| Prowlarr | https://prowlarr.<your-domain> | `prowlarr:9696` | `/opt/appdata/media/prowlarr` | none |
+| Radarr | https://radarr.<your-domain> | `radarr:7878` | `/opt/appdata/media/radarr` | `/data` |
+| Sonarr | https://sonarr.<your-domain> | `sonarr:8989` | `/opt/appdata/media/sonarr` | `/data` |
+| Jellyfin | https://watch.<your-domain> | `jellyfin:8096` | `/opt/appdata/media/jellyfin` | `/data/media` (read-only) + `/dev/dri` |
+| Seerr | https://request.<your-domain> | `seerr:5055` | `/opt/appdata/media/seerr` | none |
+| Navidrome (music) | https://music.<your-domain> | `navidrome:4533` | `/opt/appdata/media/navidrome` | `/data/media/music` (read-only) |
+| Bazarr | https://bazarr.<your-domain> | `bazarr:6767` | `/opt/appdata/media/bazarr` | `/data` |
 | Clonarr | http://nas:6060 | `clonarr:6060` | `/opt/appdata/media/clonarr` | none |
 | Jellystat | http://nas:3001 | `jellystat:3000` | `/opt/appdata/media/jellystat` | none |
 | Jellystat DB | — | `jellystat-db:5432` | `/opt/appdata/media/jellystat/db` | none |
@@ -54,7 +54,9 @@ Exactly three services are reachable from the internet, all through Caddy (+ Cro
 | https://music.<your-domain> | `navidrome:4533` | Music (web player + Subsonic apps), added 2026-11-21 |
 
 Everything else (Vaultwarden, *arr apps, SABnzbd, BookStack, Immich, SSH, Samba) stays
-LAN + Tailscale only.
+LAN + Tailscale only, and over HTTPS there too: internal names (`sonarr.`, `photos.`, `notes.`…) use the
+wildcard certificate, and the old `http://nas:<port>` addresses redirect to them (API calls from the LAN
+included, so keys never travel in plain HTTP).
 
 **How a request gets in**
 
