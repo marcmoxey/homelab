@@ -68,7 +68,6 @@ services:
       - /opt/appdata/authentik/data:/data
       - /opt/appdata/authentik/data/custom-templates:/templates
     ports:
-      - "192.168.0.231:9000:9000"
       - "100.105.219.6:9000:9000"
       - "100.105.219.6:9300:9300"        # Prometheus metrics (Beelink scrapes over Tailscale)
     depends_on:

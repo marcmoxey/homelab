@@ -17,7 +17,7 @@
 | Piece | Where | Details |
 |---|---|---|
 | Authentik | NAS, `nas/authentik/compose.yml` + `.env` | `authentik-server`, `authentik-worker`, `authentik-db` |
-| Port | `192.168.0.231:9000`, `100.105.219.6:9000` | LAN + Tailscale only |
+| Port | `100.105.219.6:9000` | Tailscale only since 2026-12-27; at home use `https://auth.<your-domain>/if/admin/` |
 | Data | `/opt/appdata/authentik/` (NVMe) | `postgres/` (live DB), `data/`, `certs/` |
 | Backups | `/tank/backups/authentik/<date>/` | `db.sql.gz` + `data.tar.gz` |
 | Probe | Beelink, `prometheus.yml` job `blackbox-http` | Label `service: authentik` |

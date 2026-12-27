@@ -85,6 +85,11 @@ df -h /opt/appdata                      # NVMe full?
    ```
 5. Start it: `docker compose up -d`, log in, open a page with an image.
 
+**Address:** `https://notes.<your-domain>` through Caddy (LAN/Tailscale only), set by `APP_URL` in
+`compose.yml`. BookStack stores links with the full URL, so after changing `APP_URL` rewrite them once:
+`docker exec -it bookstack php /app/www/artisan bookstack:update-url <old-url> <new-url>` (answer `yes`),
+then `docker exec bookstack php /app/www/artisan cache:clear`.
+
 **Don't:** delete `/opt/appdata/bookstack/db` "to start fresh" (that wipes every page); change `APP_KEY` (logins and MFA break); publish the database port; port-forward 6875 to the internet.
 
 ## 4. Verify (the incident isn't over until all are true)

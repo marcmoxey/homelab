@@ -29,6 +29,9 @@ services:
     depends_on:
       - redis
       - database
+    networks:
+      default:
+      media:                          # Caddy reaches immich_server:2283 for https://photos.<domain>
     restart: always
     healthcheck:
       disable: false
@@ -78,3 +81,8 @@ services:
 
 volumes:
   model-cache:
+
+networks:
+  media:
+    external: true
+    name: media_default

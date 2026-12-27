@@ -1,17 +1,17 @@
 # Homepage services: one tile per app.
 # Widgets talk to apps by container name over the media network (sonarr:8989).
-# Links (href) use the LAN/Tailscale name "nas" so they open from your browser.
+# Links (href) use the HTTPS names; {{HOMEPAGE_VAR_DOMAIN}} keeps the domain out of Git.
 # API keys come from nas/media/.env via {{HOMEPAGE_VAR_...}}; never put keys here.
 
 - Watch:
     - Moonfin:
         icon: jellyfin.png
-        href: http://nas:8096/Moonfin/Web/
+        href: "https://watch.{{HOMEPAGE_VAR_DOMAIN}}/Moonfin/Web/"
         siteMonitor: http://jellyfin:8096/Moonfin/Web/
         description: Moonfin web
     - Jellyfin:
         icon: jellyfin.png
-        href: http://nas:8096
+        href: "https://watch.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Movies and TV
         siteMonitor: http://jellyfin:8096/health
         widget:
@@ -23,7 +23,7 @@
           enableNowPlaying: true
     - Seerr:
         icon: jellyseerr.png
-        href: http://nas:5055
+        href: "https://request.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Requests
         siteMonitor: http://seerr:5055/api/v1/status
         widget:
@@ -34,7 +34,7 @@
 - Manage:
     - Sonarr:
         icon: sonarr.png
-        href: http://nas:8989
+        href: "https://sonarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://sonarr:8989/ping
         widget:
           type: sonarr
@@ -42,7 +42,7 @@
           key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
     - Radarr:
         icon: radarr.png
-        href: http://nas:7878
+        href: "https://radarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://radarr:7878/ping
         widget:
           type: radarr
@@ -50,7 +50,7 @@
           key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
     - Prowlarr:
         icon: prowlarr.png
-        href: http://nas:9696
+        href: "https://prowlarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://prowlarr:9696/ping
         widget:
           type: prowlarr
@@ -58,7 +58,7 @@
           key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
     - Bazarr:
         icon: bazarr.png
-        href: http://nas:6767
+        href: "https://bazarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://bazarr:6767
         widget:
           type: bazarr
@@ -66,19 +66,19 @@
           key: "{{HOMEPAGE_VAR_BAZARR_KEY}}"
     - Houndarr:
         icon: mdi-dog-side
-        href: http://nas:8877
+        href: "https://houndarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://houndarr:8877/api/health
         description: Missing-item search for Sonarr/Radarr
     - Clonarr:
         icon: mdi-tune-variant
-        href: http://nas:6060
+        href: "https://clonarr.{{HOMEPAGE_VAR_DOMAIN}}"
         siteMonitor: http://clonarr:6060
         description: TRaSH quality profiles (auto-sync off)
 
 - Downloads:
     - SABnzbd:
         icon: sabnzbd.png
-        href: http://nas:8085
+        href: "https://sabnzbd.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Usenet
         siteMonitor: http://sabnzbd:8080
         widget:
@@ -87,7 +87,7 @@
           key: "{{HOMEPAGE_VAR_SABNZBD_KEY}}"
     - qBittorrent:
         icon: qbittorrent.png
-        href: http://nas:8090
+        href: "https://qbit.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Torrents (VPN only)
         siteMonitor: http://gluetun:8090
         widget:
@@ -98,7 +98,7 @@
 - Read & Listen:
     - Navidrome:
         icon: navidrome.png
-        href: http://nas:4533
+        href: "https://music.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Music
         siteMonitor: http://navidrome:4533/ping
 
@@ -110,18 +110,18 @@
         # no siteMonitor: it listens on the NAS's 127.0.0.1 only; Prometheus probes it instead
     - Immich:
         icon: immich.png
-        href: http://nas:2283
+        href: "https://photos.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Photos
-        siteMonitor: http://192.168.0.231:2283/api/server/ping
+        siteMonitor: http://immich_server:2283/api/server/ping
     - BookStack:
         icon: bookstack.png
-        href: http://nas:6875
+        href: "https://notes.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Homelab notes
-        siteMonitor: http://192.168.0.231:6875/login
+        siteMonitor: http://bookstack:80/login
 
 - Security:
     - Authentik:
         icon: authentik.png
-        href: http://nas:9000/if/admin/
+        href: "https://auth.{{HOMEPAGE_VAR_DOMAIN}}/if/admin/"
         description: Single sign-on (login page public at auth.)
         siteMonitor: http://authentik-server:9000/-/health/live/

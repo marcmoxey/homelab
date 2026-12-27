@@ -182,6 +182,18 @@ auth.{$DOMAIN} {
 		}
 	}
 
+	# Immich and BookStack: HTTPS on the LAN instead of plain http://nas:<port>. No forward auth:
+	# the Immich phone app can't follow it, and BookStack has its own login.
+	@photos host photos.{$DOMAIN}
+	handle @photos {
+		reverse_proxy immich_server:2283
+	}
+
+	@notes host notes.{$DOMAIN}
+	handle @notes {
+		reverse_proxy bookstack:80
+	}
+
 	@jellystat host jellystat.{$DOMAIN}
 	handle @jellystat {
 		route {
@@ -205,7 +217,8 @@ auth.{$DOMAIN} {
 }
 
 # --- Old addresses (http://nas:<port>, http://192.168.0.231:<port>, Tailscale IP) ---
-# Same LAN/Tailscale check. API paths go straight to the app, the rest redirects.
+# Same LAN/Tailscale check. API paths from Tailscale/Docker go straight to the app (Prometheus probes);
+# from the LAN they redirect to HTTPS like everything else, so API keys never cross the LAN in plain HTTP.
 (old_port_guard) {
 	@outside not remote_ip private_ranges 100.64.0.0/10
 	respond @outside "Forbidden" 403
@@ -215,7 +228,10 @@ http://:8989 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/* /ping /feed/*
+		@api {
+			path /api/* /ping /feed/*
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api sonarr:8989
 		redir https://sonarr.{$DOMAIN}{uri} 302
 	}
@@ -225,7 +241,10 @@ http://:7878 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/* /ping /feed/*
+		@api {
+			path /api/* /ping /feed/*
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api radarr:7878
 		redir https://radarr.{$DOMAIN}{uri} 302
 	}
@@ -235,9 +254,15 @@ http://:9696 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/* /ping
+		@api {
+			path /api/* /ping
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api prowlarr:9696
-		@idx path_regexp ^/[0-9]+/(api|download)
+		@idx {
+			path_regexp ^/[0-9]+/(api|download)
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @idx prowlarr:9696
 		redir https://prowlarr.{$DOMAIN}{uri} 302
 	}
@@ -247,7 +272,10 @@ http://:8085 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api /api/* /sabnzbd/api
+		@api {
+			path /api /api/* /sabnzbd/api
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api sabnzbd:8080
 		redir https://sabnzbd.{$DOMAIN}{uri} 302
 	}
@@ -257,7 +285,10 @@ http://:8090 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/v2/*
+		@api {
+			path /api/v2/*
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api gluetun:8090
 		redir https://qbit.{$DOMAIN}{uri} 302
 	}
@@ -267,7 +298,10 @@ http://:6767 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/*
+		@api {
+			path /api/*
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api bazarr:6767
 		redir https://bazarr.{$DOMAIN}{uri} 302
 	}
@@ -277,7 +311,10 @@ http://:8877 {
 	import logging
 	route {
 		import old_port_guard
-		@api path /api/health
+		@api {
+			path /api/health
+			not remote_ip 192.168.0.0/16   # LAN API calls get the 302 to HTTPS below
+		}
 		reverse_proxy @api houndarr:8877
 		redir https://houndarr.{$DOMAIN}{uri} 302
 	}

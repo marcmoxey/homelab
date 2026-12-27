@@ -69,7 +69,7 @@ Exit codes for one-off runs: `0` OK, `1` Sonarr unreachable or an import failed,
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest -q
-SONARR_URL=http://192.168.0.231:8989 SONARR_API_KEY=... python -m sonarr_autoimport
+SONARR_URL=https://sonarr.<your-domain> SONARR_API_KEY=... python -m sonarr_autoimport
 ```
 
 ## Troubleshooting

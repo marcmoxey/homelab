@@ -6,7 +6,7 @@ services:
       PUID: "1000"
       PGID: "1000"
       TZ: "America/New_York"
-      APP_URL: "http://nas:6875"
+      APP_URL: "https://notes.${DOMAIN:?DOMAIN is not set in nas/bookstack/.env}"   # changed? run bookstack:update-url (runbook)
       APP_KEY: ${APP_KEY}
       DB_HOST: bookstack-db
       DB_PORT: "3306"
@@ -21,6 +21,9 @@ services:
     depends_on:
       bookstack-db:
         condition: service_healthy
+    networks:
+      default:
+      media:                          # Caddy reaches bookstack:80 for https://notes.<domain>
     restart: unless-stopped
 
   bookstack-db:
@@ -40,3 +43,8 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+
+networks:
+  media:
+    external: true
+    name: media_default

@@ -58,7 +58,7 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=America/New_York
-      - JELLYFIN_PublishedServerUrl=http://192.168.0.231:8096
+      - JELLYFIN_PublishedServerUrl=https://watch.${DOMAIN}   # what local discovery hands to apps
     volumes:
       - /opt/appdata/media/jellyfin:/config
       - /data/media:/data/media:ro
@@ -312,6 +312,7 @@ services:
       HOMEPAGE_VAR_BAZARR_KEY: ${HOMEPAGE_BAZARR_KEY}
       HOMEPAGE_VAR_SABNZBD_KEY: ${HOMEPAGE_SABNZBD_KEY}
       HOMEPAGE_VAR_QBIT_KEY: ${HOMEPAGE_QBIT_KEY}
+      HOMEPAGE_VAR_DOMAIN: ${DOMAIN}
       HOMEPAGE_VAR_VAULTWARDEN_URL: ${HOMEPAGE_VAULTWARDEN_URL:?HOMEPAGE_VAULTWARDEN_URL is not set in nas/media/.env}
     volumes:
       - ./homepage:/app/config
