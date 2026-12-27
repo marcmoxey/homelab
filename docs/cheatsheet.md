@@ -289,8 +289,8 @@ Admin pages (since 2026-12-27, no plain HTTP on the LAN):
 
 | Pi-hole | Admin URL | Notes |
 |---|---|---|
-| Pi (primary) | `https://192.168.0.112/admin` | HTTPS only (`webserver.port = 443s,[::]:443s`), self-signed cert: accept the warning once |
-| Beelink (replica) | `http://100.66.160.124:8081/admin` | Tailscale only; changes there are overwritten hourly anyway |
+| Pi (primary) | **`https://pihole.<your-domain>/admin`** (Caddy, real cert, Authentik first) | Direct fallback `https://192.168.0.112/admin` (self-signed warning). The Pi serves HTTPS only (`webserver.port = 443s,[::]:443s`) |
+| Beelink (replica) | **`https://pihole-backup.<your-domain>/admin`** | Direct fallback `http://100.66.160.124:8081/admin` (Tailscale). Changes there are overwritten hourly anyway |
 
 nebula-sync reaches the Pi at `https://100.83.17.99` (Tailscale). If the Pi's Tailscale is down, the hourly sync fails and logs an error; DNS keeps working.
 

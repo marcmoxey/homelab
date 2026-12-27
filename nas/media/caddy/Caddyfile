@@ -189,6 +189,32 @@ auth.{$DOMAIN} {
 		reverse_proxy immich_server:2283
 	}
 
+	# Pi-hole admin pages with the real wildcard cert (Authentik + MFA in front, then Pi-hole's own login).
+	# Primary (Pi): Caddy → Pi over HTTPS; the Pi's cert is self-signed, so verification is skipped on this
+	# one LAN hop (the browser side is fully verified). Backup (Beelink): over Tailscale, WireGuard-encrypted.
+	@pihole host pihole.{$DOMAIN}
+	handle @pihole {
+		route {
+			import authentik_fwd
+			reverse_proxy https://192.168.0.112 {
+				header_up Host {upstream_hostport}
+				transport http {
+					tls_insecure_skip_verify
+				}
+			}
+		}
+	}
+
+	@pihole_backup host pihole-backup.{$DOMAIN}
+	handle @pihole_backup {
+		route {
+			import authentik_fwd
+			reverse_proxy http://100.66.160.124:8081 {
+				header_up Host {upstream_hostport}
+			}
+		}
+	}
+
 	@notes host notes.{$DOMAIN}
 	handle @notes {
 		reverse_proxy bookstack:80
