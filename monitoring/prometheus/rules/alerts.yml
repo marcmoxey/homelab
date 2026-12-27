@@ -146,6 +146,18 @@ groups:
           summary: "{{ $labels.service }} is down ({{ $labels.instance }})"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/{{ $labels.service }}-down.md"
 
+      - alert: CrowdSecDown            # fail-open (postmortem #9): sites stay up, but no bans and no WAF
+        expr: |
+          (time() - max(container_last_seen{name="crowdsec"}) > 120)
+          or absent(container_last_seen{name="crowdsec"})
+          or changes(container_start_time_seconds{name="crowdsec"}[10m]) > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CrowdSec is down or restart-looping: public sites are up but unprotected (no bans, no WAF)"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/crowdsec-down.md"
+
       - alert: AuthentikLDAPDown       # login page can be fine while every Jellyfin login fails
         expr: up{job="authentik-ldap"} == 0 or absent(up{job="authentik-ldap"})
         for: 2m

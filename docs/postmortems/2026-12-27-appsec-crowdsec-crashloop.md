@@ -77,5 +77,5 @@ Two things together:
 | 1 | Use `crowdsecurity/virtual-patching` in `appsec.yaml` | Prevent | ✅ Done (`1e47933`) |
 | 2 | `appsec_fail_open` in the Caddyfile; tested by stopping CrowdSec (still 200) | Mitigate | ✅ Done (`1e47933`) |
 | 3 | Rollout steps for request-path changes are gated (check, then next step), one block at a time | Prevent | ✅ Done (used for the second attempt) |
-| 4 | Alert when the CrowdSec container is down (with fail-open, a dead CrowdSec is now silent: no bans, no WAF) | Detect | ⬜ To do |
+| 4 | `CrowdSecDown` alert (cAdvisor: gone, stopped, or restart-looping) + `crowdsec-down.md` runbook | Detect | ✅ Done |
 | 5 | Watch `cscli metrics show appsec` and `cscli alerts list` for false positives for 2 weeks before adding `appsec-generic-rules` | Verify | ⬜ To do |
