@@ -1,0 +1,2 @@
+# The Pi runs Raspberry Pi OS, not Ubuntu 26.04: plain sudo, not sudo-rs (sudo.ws).
+ansible_become_exe: sudo

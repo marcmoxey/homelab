@@ -1,6 +1,14 @@
-# For all computers, act as the boss  and do three jobs in order: make it safe, install Docker, install Tailscale.
-- name: Base setup for every homelab host
+# Every computer, the Pi included: keys only, no passwords, no root over SSH.
+- name: SSH hardening for every host
   hosts: all
+  become: true
+  roles:
+    - ssh_hardening
+
+# Servers (not the Pi): make it safe, install Docker, install Tailscale.
+# The Pi is left out on purpose: UFW default-deny would block DNS, and it runs Pi-hole bare metal, no Docker.
+- name: Base setup for every server
+  hosts: all:!dns
   become: true
   roles:
     - base

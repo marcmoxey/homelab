@@ -16,4 +16,7 @@ all:
       hosts:
         nas:
           ansible_host: 100.105.219.6
-
+    dns:
+      hosts:
+        pi:
+          ansible_host: 100.83.17.99

@@ -1,0 +1,26 @@
+# Keys only, no passwords, no root. Runs on every host, including the Pi.
+
+# Refuse to run if the login user has no key on this host: turning passwords off
+# without one would lock everyone out.
+- name: Check the login user has an authorized key
+  ansible.builtin.stat:
+    path: "/home/{{ admin_user }}/.ssh/authorized_keys"
+  register: authorized_keys
+
+- name: Stop if there is no authorized_keys file
+  ansible.builtin.assert:
+    that: authorized_keys.stat.exists and authorized_keys.stat.size > 0
+    fail_msg: "No keys in /home/{{ admin_user }}/.ssh/authorized_keys. Add one before turning passwords off."
+    quiet: true
+
+# validate = check the file parses before putting it in.
+# notify = if anything changed, restart SSH.
+- name: Install SSH hardening drop-in
+  ansible.builtin.copy:
+    src: 10-hardening.conf
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh

@@ -8,13 +8,14 @@ A second run should always report **`changed=0`**: that proves the code matches 
 ~~~
 ansible/
 ├── ansible.cfg
-├── inventory.yml        # hosts: nas, beelink
+├── inventory.yml        # hosts: nas, beelink, pi
 ├── group_vars/          # UFW rules and per-group settings
 ├── site.yml             # which roles run on which hosts
 └── roles/
-    ├── base/            # all hosts
-    ├── docker/          # all hosts
-    ├── tailscale/       # all hosts
+    ├── ssh_hardening/   # all hosts, the Pi included
+    ├── base/            # servers (not the Pi)
+    ├── docker/          # servers
+    ├── tailscale/       # servers
     └── nas/             # NAS only
 ~~~
 
@@ -22,9 +23,10 @@ ansible/
 
 | Role | Hosts | Manages |
 |---|---|---|
-| `base` | all | Base packages, SSH hardening, UFW (default deny + allow list), unattended-upgrades, timezone, binding to the Tailscale IP before it's up |
-| `docker` | all | Docker Engine + Compose plugin, `mmoxey` in the docker group, starts on boot |
-| `tailscale` | all | Tailscale package, starts on boot (login is manual: `sudo tailscale up`) |
+| `ssh_hardening` | all, incl. pi | `sshd_config.d/10-hardening.conf`: keys only, no passwords, no root, 3 tries, no X11. Checked by `sshd -t`; stops if the user has no `authorized_keys` |
+| `base` | nas, beelink | Base packages, UFW (default deny + allow list), unattended-upgrades, timezone, binding to the Tailscale IP before it's up |
+| `docker` | nas, beelink | Docker Engine + Compose plugin, `mmoxey` in the docker group, starts on boot |
+| `tailscale` | nas, beelink | Tailscale package, starts on boot (login is manual: `sudo tailscale up`) |
 | `nas` | nas | ZFS tools + 16 GiB ARC cap, imports `tank` (never creates), `/opt/appdata` mount, Samba (`smb.conf` from `nas/samba/`, checked by `testparm`), NUT config (non-secret files from `nas/nut/`), the 5 backup cron jobs |
 
 ## Not managed (secrets, from the password manager)
@@ -43,6 +45,14 @@ ansible-playbook -i inventory.yml site.yml --limit nas -e ansible_connection=loc
 ~~~
 
 Beelink: run **on the Beelink itself** (the inventory uses `ansible_connection: local` for it). Same commands with `--limit beelink` and `-K`, without `-e ansible_connection=local`. Running it from the NAS would apply Beelink roles to the NAS.
+
+Pi: run **from the Beelink** over SSH. Only `ssh_hardening` applies to it (UFW default-deny would block DNS, and Pi-hole runs bare metal).
+
+~~~bash
+cd /opt/stacks/ansible
+ansible-playbook site.yml --limit pi --check --diff -K
+ansible-playbook site.yml --limit pi --diff -K
+~~~
 
 | Flag | Meaning |
 |---|---|
