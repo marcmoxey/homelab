@@ -1,3 +1,18 @@
+# Safety check first. The inventory marks the Beelink as local, and -e ansible_connection=local forces it,
+# so a run on the wrong machine would configure THAT machine as another host (it happened once: NAS
+# firewall rules and the ZFS ARC cap landed on the Beelink). A host that fails here skips every play below.
+- name: Make sure each host is the machine it claims to be
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Stop unless the real hostname matches the inventory name
+      ansible.builtin.assert:
+        that: ansible_facts['hostname'] == (expected_hostname | default(inventory_hostname))
+        fail_msg: >-
+          Inventory host '{{ inventory_hostname }}' is really '{{ ansible_facts['hostname'] }}'.
+          Wrong machine or wrong --limit / ansible_connection. Nothing was changed.
+        quiet: true
+
 # Every computer, the Pi included: keys only, no passwords, no root over SSH.
 - name: SSH hardening for every host
   hosts: all

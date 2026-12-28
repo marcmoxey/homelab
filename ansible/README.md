@@ -24,7 +24,7 @@ ansible/
 | Role | Hosts | Manages |
 |---|---|---|
 | `ssh_hardening` | all, incl. pi | `sshd_config.d/10-hardening.conf`: keys only, no passwords, no root, 3 tries, no X11. Checked by `sshd -t`; stops if the user has no `authorized_keys` |
-| `base` | nas, beelink | Base packages, UFW (default deny + allow list), unattended-upgrades, timezone, binding to the Tailscale IP before it's up |
+| `base` | nas, beelink | Base packages, UFW (default deny + allow list; `ufw_rules_removed` deletes retired holes), unattended-upgrades, timezone, binding to the Tailscale IP before it's up |
 | `docker` | nas, beelink | Docker Engine + Compose plugin, `mmoxey` in the docker group, starts on boot |
 | `tailscale` | nas, beelink | Tailscale package, starts on boot (login is manual: `sudo tailscale up`) |
 | `nas` | nas | ZFS tools + 16 GiB ARC cap, imports `tank` (never creates), `/opt/appdata` mount, Samba (`smb.conf` from `nas/samba/`, checked by `testparm`), NUT config (non-secret files from `nas/nut/`), the 5 backup cron jobs |
@@ -53,6 +53,8 @@ cd /opt/stacks/ansible
 ansible-playbook site.yml --limit pi --check --diff -K
 ansible-playbook site.yml --limit pi --diff -K
 ~~~
+
+**Wrong-machine guard:** the first play in `site.yml` checks each host's real hostname against its inventory name and stops before changing anything if they differ. Set `expected_hostname` in the inventory if a machine's hostname differs from its inventory name.
 
 | Flag | Meaning |
 |---|---|

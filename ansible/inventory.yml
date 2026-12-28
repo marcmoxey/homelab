@@ -20,3 +20,4 @@ all:
       hosts:
         pi:
           ansible_host: 100.83.17.99
+          # expected_hostname: <name>   # only if `hostname` on the Pi isn't "pi" (site.yml checks it)

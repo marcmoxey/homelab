@@ -24,6 +24,18 @@
   loop_control:
     label: "{{ item.comment }}"
 
+# close doors that were retired (kept in a list so the deletion is repeatable)
+- name: Remove retired firewall rules
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    from_ip: "{{ item.from | default('any') }}"
+    delete: true
+  loop: "{{ ufw_rules_removed }}"
+  loop_control:
+    label: "{{ item.comment }}"
+
 # lock every other door
 - name: Default deny incoming
   community.general.ufw:

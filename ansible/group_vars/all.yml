@@ -15,4 +15,5 @@ base_packages: # shopping list of programs every computer gets
   - tmux           # long-running jobs survive SSH drops
 
 ufw_rules_common: [] # SH now has its own task in the base role.
+ufw_rules_removed: [] # old holes to delete (a group's file lists them)
 ufw_rules_extra: [] # no extra firewall holes, unless a group’s own file
