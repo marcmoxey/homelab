@@ -59,6 +59,7 @@ services:
       GAMEBOT_TOKEN: ${GAMEBOT_TOKEN:?set GAMEBOT_TOKEN in .env}
       MANAGER_URL: http://manager:8080
       COOLDOWN_SECONDS: "60"
+      READY_MENTION: everyone          # who the "server is up" message pings: everyone | role | none
       TZ: America/New_York
     # No ports: it connects out to Discord, nothing connects in.
     networks: [default]

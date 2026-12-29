@@ -107,6 +107,22 @@ class Cooldown:
         return 0.0
 
 
+def ready_ping(mode: str, role_id: int) -> str:
+    """Who the "server is up" message pings: everyone, the gamer role, or nobody."""
+    if mode == "everyone":
+        return "@everyone "
+    if mode == "role":
+        return f"<@&{role_id}> "
+    if mode == "none":
+        return ""
+    raise ValueError(f"READY_MENTION must be everyone, role or none (got {mode!r})")
+
+
+def ready_text(ready: dict, ping: str) -> str:
+    join = f" Join: `{ready['join']}`" if ready.get("join") else ""
+    return f"{ping}✅ **{ready['title']}** is up!{join}"
+
+
 # ---------- the Discord side ----------
 
 @dataclass(frozen=True)
@@ -118,6 +134,7 @@ class BotConfig:
     manager_token: str
     cooldown_seconds: float = 60.0
     ready_timeout_seconds: float = 600.0
+    ready_mention: str = "everyone"           # everyone | role | none
 
 
 def run_bot(cfg: BotConfig) -> None:
@@ -128,6 +145,10 @@ def run_bot(cfg: BotConfig) -> None:
     cooldown = Cooldown(cfg.cooldown_seconds)
     guild = discord.Object(id=cfg.guild_id)
     waiting: set[str] = set()                 # games someone is already waiting on
+    ready_prefix = ready_ping(cfg.ready_mention, cfg.allowed_role_id)
+    # Only the "is up" message may ping; every other message stays silent.
+    ready_mentions = discord.AllowedMentions(everyone=cfg.ready_mention == "everyone",
+                                             roles=cfg.ready_mention == "role", users=False)
 
     class MyClient(discord.Client):
         def __init__(self, *, intents: discord.Intents):
@@ -148,6 +169,7 @@ def run_bot(cfg: BotConfig) -> None:
 
     # Default intents only: slash commands arrive as interactions, no message content needed.
     bot = MyClient(intents=discord.Intents.default())
+    bot.allowed_mentions = discord.AllowedMentions.none()   # nothing pings unless a message opts in
 
     @bot.event
     async def on_ready():
@@ -219,8 +241,7 @@ def run_bot(cfg: BotConfig) -> None:
                 return
             ready = await manager.wait_online(game, cfg.ready_timeout_seconds)
             if ready:
-                join = f" Join: `{ready['join']}`" if ready.get("join") else ""
-                await interaction.followup.send(f"✅ **{ready['title']}** is up!{join}")
+                await interaction.followup.send(ready_text(ready, ready_prefix), allowed_mentions=ready_mentions)
             else:
                 await interaction.followup.send(
                     f"⚠️ **{info['title']}** is taking longer than usual. Try `/status` in a few minutes.")

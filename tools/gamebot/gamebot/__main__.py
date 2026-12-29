@@ -72,7 +72,13 @@ def cmd_bot(args) -> int:
         manager_url=os.environ.get("MANAGER_URL", "http://manager:8080"),
         manager_token=need("GAMEBOT_TOKEN", 24),
         cooldown_seconds=float(os.environ.get("COOLDOWN_SECONDS", "60")),
+        ready_mention=os.environ.get("READY_MENTION", "everyone").strip().lower(),
     )
+    from .bot import ready_ping
+    try:
+        ready_ping(cfg.ready_mention, cfg.allowed_role_id)
+    except ValueError as e:
+        sys.exit(f"gamebot: {e}")
     run_bot(cfg)
     return 0
 

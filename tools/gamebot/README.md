@@ -25,6 +25,7 @@ Only containers listed in `nas/gameservers/gamebot/games.toml` can be started or
 - `managed = false` games are never stopped by gamebot (Prominence II: mc-router already does it).
 - Stops use `docker stop -t stop_timeout_seconds` so the game can save.
 - `/start` needs the Discord role in `DISCORD_ROLE_ID`, works only in your server, and has a 60 s per-user cooldown.
+- When a server finishes starting, the "✅ is up!" message pings `@everyone` (`READY_MENTION` in compose: `everyone`, `role` = only the gamer role, or `none`). No other message pings anyone. The bot needs **Mention @everyone, @here, and All Roles** in that channel, or Discord shows the text without notifying.
 
 ## Setup (once)
 

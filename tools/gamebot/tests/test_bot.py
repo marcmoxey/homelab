@@ -105,3 +105,20 @@ def test_manager_unreachable():
         assert "unreachable" in str(e)
     else:
         raise AssertionError("expected ManagerError")
+
+
+def test_ready_ping_modes():
+    from gamebot.bot import ready_ping
+    assert ready_ping("everyone", 42) == "@everyone "
+    assert ready_ping("role", 42) == "<@&42> "
+    assert ready_ping("none", 42) == ""
+    import pytest
+    with pytest.raises(ValueError):
+        ready_ping("here", 42)
+
+
+def test_ready_text():
+    from gamebot.bot import ready_text
+    assert ready_text({"title": "Minecraft", "join": "mc.example:25565"}, "@everyone ") == \
+        "@everyone ✅ **Minecraft** is up! Join: `mc.example:25565`"
+    assert ready_text({"title": "Palworld"}, "") == "✅ **Palworld** is up!"
