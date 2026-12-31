@@ -254,7 +254,7 @@ Use the HTTPS names everywhere: at home they resolve through Pi-hole, away they 
 | File share | `smb://nas/nasfileshare` | — | `/etc/samba/smb.conf` (copy in `nas/samba`) |
 | Music share | `\\192.168.0.231\music` (= `/data/media/music`) | — | `/etc/samba/smb.conf` |
 | Prometheus | http://100.66.160.124:9090 | `prometheus:9090` | `monitoring` (Beelink) |
-| Grafana | http://100.66.160.124:3000 | — | `monitoring` (Beelink) |
+| Grafana | https://grafana.<your-domain> | `100.66.160.124:3000` (Tailscale) | `monitoring` (Beelink) |
 | Alertmanager | http://100.66.160.124:9093 | — | `monitoring` (Beelink) |
 
 Sonarr, Radarr and Jellyfin are listed with their planned ports; they aren't running yet. Prometheus, Grafana and Alertmanager ports are their defaults; change them here if yours differ.

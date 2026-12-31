@@ -153,11 +153,11 @@ Grafana gets a **"Sign in with Authentik"** button. Only members of the Authenti
    - Application: name `Grafana`, slug **`grafana`** (the sign-out URL uses it)
    - Provider: **OAuth2/OpenID Connect**, authorization flow `default-provider-authorization-implicit-consent`
    - Client type **Confidential**. Copy the **Client ID** and **Client Secret** now
-   - Redirect URI (Strict): **`http://100.66.160.124:3000/login/generic_oauth`**
+   - Redirect URI (Strict): **`https://grafana.<your-domain>/login/generic_oauth`**
    - Scopes: `openid`, `email`, `profile` (profile carries the `groups` claim)
    - Signing key: `authentik Self-signed Certificate`
 3. Open the new Grafana application → *Policy / Group / User Bindings* → **Bind existing group** → `homelab-admins`.
-4. *Application* settings → Launch URL `http://100.66.160.124:3000` (so it shows on your Authentik dashboard).
+4. *Application* settings → Launch URL `https://grafana.<your-domain>` (so it shows on your Authentik dashboard).
 
 ### On the Beelink
 ```bash
@@ -169,7 +169,7 @@ docker exec grafana wget -qO- "https://auth.$(grep ^DOMAIN= .env | cut -d= -f2)/
 ```
 
 ### Test
-1. Private window → `http://100.66.160.124:3000` → **Sign in with Authentik** → password + MFA → lands in Grafana as **Admin** (*Profile* shows the role).
+1. Private window → `https://grafana.<your-domain>` → **Sign in with Authentik** → password + MFA → lands in Grafana as **Admin** (*Profile* shows the role).
 2. Log in as a test user **not** in `homelab-admins` → Authentik says *Permission denied*.
 3. Break-glass still works: the normal username/password form with `admin`.
 

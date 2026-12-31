@@ -214,6 +214,13 @@ auth.{$DOMAIN} {
 		}
 	}
 
+	# Grafana lives on the Beelink; the hop NAS -> Beelink runs inside Tailscale (WireGuard).
+	# No authentik_fwd: Grafana signs in with Authentik itself (OIDC), so forward auth would mean two logins.
+	@grafana host grafana.{$DOMAIN}
+	handle @grafana {
+		reverse_proxy http://100.66.160.124:3000
+	}
+
 	@notes host notes.{$DOMAIN}
 	handle @notes {
 		reverse_proxy bookstack:80
