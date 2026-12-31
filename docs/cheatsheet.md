@@ -151,6 +151,25 @@ All from `/opt/stacks/monitoring` on the Beelink. Alerts reach the phone via Ale
 
 **Planned maintenance:** add a silence in Alertmanager (matcher on `instance` or `service`) before you start, and expire it when you're done.
 
+## ntfy (phone notifications)
+
+Server: `https://ntfy.<your-domain>` (Caddy → Beelink `:8080`, home/Tailscale only). Login required for everything (`deny-all`); the phone app stores logins **per server URL**.
+
+| Topic | Who posts | Subscribe on the phone? |
+|---|---|---|
+| `homelab-alerts` | Alertmanager (via ntfy-alertmanager), CrowdSec ban notices | **Yes**: every alert lands here |
+| `watch-dog-…` on **ntfy.sh** | healthchecks.io dead man's switch (outside the homelab) | Yes, leave it on ntfy.sh |
+
+Topic names are **case-sensitive**: iPhone capitalizes the first letter when you type it (`Homelab-alerts` is a different, empty topic).
+
+| Command | What it does |
+|---|---|
+| `curl -u <user> -d "test" https://ntfy.<your-domain>/homelab-alerts` | Send a test push (curl prompts for the password; nothing lands in shell history) |
+| `docker logs ntfy --since 5m \| tail -2` | `messages_published` going up = ntfy received it; `subscribers=0` is normal on iPhone (no open connection in the background) |
+| `grep -i topic /opt/stacks/monitoring/ntfy-alertmanager/config` | Which topic Alertmanager's bridge publishes to |
+
+**If the server address ever changes** (base URL): on the iPhone, add a user for the new URL (Settings → Users), **unsubscribe and re-subscribe** every topic on the new URL, and delete the old ones. iPhone push is tied to the exact URL a topic was subscribed with, so old subscriptions silently stop waking up. Then run a real drill: stop `node-exporter`, wait ~3 min for TargetDown, start it, wait for RESOLVED.
+
 ## ZFS, drives and system health (NAS)
 
 Pool `tank`: RAIDZ1 on 4× 18 TB, about 47 TiB usable. Survives one drive failing.
