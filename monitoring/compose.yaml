@@ -73,8 +73,9 @@ services: # start list of containers to run
       - serve
     environment:
       - TZ=America/New_York
+      - NTFY_BASE_URL=https://ntfy.${DOMAIN:?DOMAIN is not set in monitoring/.env} # what phones subscribe to
     ports:
-      - "100.66.160.124:8080:80"
+      - "100.66.160.124:8080:80" # Caddy (NAS) and the NAS's publishers reach ntfy here over Tailscale
     volumes:
       - ./ntfy/server.yml:/etc/ntfy/server.yml:ro # config, read-only
       - ntfy_cache:/var/cache/ntfy # message cache 

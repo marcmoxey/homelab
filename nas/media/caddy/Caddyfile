@@ -239,6 +239,13 @@ auth.{$DOMAIN} {
 		}
 	}
 
+	# ntfy has its own login (deny-all + per-user tokens). No forward auth: the phone app and
+	# the publishers can't do SSO. Still internal-only: phones subscribe over Tailscale.
+	@ntfy host ntfy.{$DOMAIN}
+	handle @ntfy {
+		reverse_proxy http://100.66.160.124:8080
+	}
+
 	@notes host notes.{$DOMAIN}
 	handle @notes {
 		reverse_proxy bookstack:80

@@ -1,5 +1,6 @@
-# The URL phone use to reach ntfy
-base-url: "http://100.66.160.124:8080"
+# The URL phones use to reach ntfy is set in compose.yaml (NTFY_BASE_URL), because it holds
+# the domain, which stays out of Git. It's https://ntfy.<your-domain>, served by Caddy on the NAS.
+behind-proxy: true   # Caddy forwards the client address, so rate limits apply per device
 
 # Keep message on disk so the phone can catch up after being online 
 cache-file: "/var/cache/ntfy/cache.db"

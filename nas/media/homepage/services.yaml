@@ -139,6 +139,11 @@
         href: "https://alertmanager.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Active alerts and silences
         siteMonitor: http://100.66.160.124:9093/-/healthy
+    - ntfy:
+        icon: ntfy.png
+        href: "https://ntfy.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Phone notifications
+        siteMonitor: http://100.66.160.124:8080/v1/health
 
 - Network:
     - Pi-hole:
