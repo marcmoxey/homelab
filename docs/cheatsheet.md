@@ -253,9 +253,9 @@ Use the HTTPS names everywhere: at home they resolve through Pi-hole, away they 
 | Minecraft | Game address on port 25565 (public) | `prominence2:25565` | `nas/gameservers/minecraft` |
 | File share | `smb://nas/nasfileshare` | — | `/etc/samba/smb.conf` (copy in `nas/samba`) |
 | Music share | `\\192.168.0.231\music` (= `/data/media/music`) | — | `/etc/samba/smb.conf` |
-| Prometheus | http://100.66.160.124:9090 | `prometheus:9090` | `monitoring` (Beelink) |
+| Prometheus | https://prometheus.<your-domain> (Authentik) | `prometheus:9090`, `100.66.160.124:9090` (Tailscale) | `monitoring` (Beelink) |
 | Grafana | https://grafana.<your-domain> | `100.66.160.124:3000` (Tailscale) | `monitoring` (Beelink) |
-| Alertmanager | http://100.66.160.124:9093 | — | `monitoring` (Beelink) |
+| Alertmanager | https://alertmanager.<your-domain> (Authentik) | `alertmanager:9093`, `100.66.160.124:9093` (Tailscale) | `monitoring` (Beelink) |
 
 Sonarr, Radarr and Jellyfin are listed with their planned ports; they aren't running yet. Prometheus, Grafana and Alertmanager ports are their defaults; change them here if yours differ.
 

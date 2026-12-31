@@ -13,6 +13,7 @@ services: # start list of containers to run
       - '--config.file=/etc/prometheus/prometheus.yml' # where to find file mounted above
       - '--storage.tsdb.path=/prometheus' # where to store the metrics 
       - '--storage.tsdb.retention.time=30d' # keep metrics for 30 days 
+      - '--web.external-url=https://prometheus.${DOMAIN:?DOMAIN is not set in monitoring/.env}' # links in alerts point at the HTTPS name
     restart: unless-stopped # docker restarts the container if it crashes 
 
   node-exporter: # host metrics for the beelink 
@@ -93,6 +94,7 @@ services: # start list of containers to run
       - '--config.file=/etc/alertmanager/alertmanager.yml'
       - '--storage.path=/alertmanager'
       - '--cluster.listen-address=' # single instance: turn off clustering
+      - '--web.external-url=https://alertmanager.${DOMAIN:?DOMAIN is not set in monitoring/.env}' # links in notifications point at the HTTPS name
     restart: unless-stopped
 
   ntfy-alertmanager: # converts alertmanager webhooks into ntfy notifications

@@ -221,6 +221,24 @@ auth.{$DOMAIN} {
 		reverse_proxy http://100.66.160.124:3000
 	}
 
+	# Prometheus and Alertmanager have no login of their own, so Authentik (password + MFA) guards them.
+	# Their APIs stay unaffected inside the Beelink: Grafana and amtool use the container names.
+	@prometheus host prometheus.{$DOMAIN}
+	handle @prometheus {
+		route {
+			import authentik_fwd
+			reverse_proxy http://100.66.160.124:9090
+		}
+	}
+
+	@alertmanager host alertmanager.{$DOMAIN}
+	handle @alertmanager {
+		route {
+			import authentik_fwd
+			reverse_proxy http://100.66.160.124:9093
+		}
+	}
+
 	@notes host notes.{$DOMAIN}
 	handle @notes {
 		reverse_proxy bookstack:80
