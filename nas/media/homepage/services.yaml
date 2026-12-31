@@ -119,6 +119,27 @@
         description: Homelab notes
         siteMonitor: http://bookstack:80/login
 
+- Monitoring:
+    # These run on the Beelink. Homepage reaches them over Tailscale (same path Caddy uses).
+    - Grafana:
+        icon: grafana.png
+        href: "https://grafana.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Dashboards
+        siteMonitor: http://100.66.160.124:3000/api/health
+    - Prometheus:
+        icon: prometheus.png
+        href: "https://prometheus.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Metrics and alert rules
+        siteMonitor: http://100.66.160.124:9090/-/healthy
+        widget:
+          type: prometheus
+          url: http://100.66.160.124:9090
+    - Alertmanager:
+        icon: alertmanager.png
+        href: "https://alertmanager.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Active alerts and silences
+        siteMonitor: http://100.66.160.124:9093/-/healthy
+
 - Network:
     - Pi-hole:
         icon: pi-hole.png
