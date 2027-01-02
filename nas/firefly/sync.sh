@@ -62,9 +62,24 @@ if [[ "${1:-}" == "--dry-run" ]]; then
 fi
 
 # 1. Import. The importer skips transactions it already imported (duplicate detection).
-docker exec firefly-importer php artisan importer:import "$CONFIG"
+#    It exits 1 whenever it skipped anything, even on a clean run where every line was a duplicate.
+#    So: exit 1 with only "already a transaction" messages and no real errors = success.
+out=$(docker exec firefly-importer php artisan importer:import "$CONFIG" 2>&1)
 rc=$?
-(( rc == 0 )) || fail "importer exit code $rc" "$rc"
+echo "$out"
+new=$(grep -c 'Created ' <<<"$out")
+dups=$(grep -c 'There is already a' <<<"$out")
+real_errors=$(grep -E 'production\.(ERROR|CRITICAL|EMERGENCY)|Failed to|Exception|Could not|Unauthenticated' <<<"$out" \
+              | grep -v 'Exit code is GENERAL_ERROR')
+if (( rc != 0 )); then
+  if [[ -z "$real_errors" ]] && grep -q 'Done!' <<<"$out"; then
+    log "importer exit $rc, but only duplicates were skipped: treating as ok"
+  else
+    log "real errors:"; echo "$real_errors" | head -20
+    fail "importer exit code $rc" "$rc"
+  fi
+fi
+log "imported ${new} new, skipped ${dups} already in Firefly"
 
 # 2. Firefly's daily jobs (recurring transactions, bill warnings, exchange rates). Not fatal.
 docker exec firefly php artisan firefly-iii:cron || log "warning: firefly-iii:cron failed"

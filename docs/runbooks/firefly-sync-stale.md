@@ -40,6 +40,7 @@ sudo crontab -l | grep -A1 firefly-sync
 | 403 / "claimed" / "invalid token" from SimpleFIN | Setup token used up, or the access was revoked in SimpleFIN: step 5 again, then put the access URL in `.env` |
 | Timeouts / 5xx from SimpleFIN | SimpleFIN or the bank is having problems: wait for the next night, check SimpleFIN Bridge |
 | No log line at 02:30 at all | Cron missing (rerun Ansible) or the NAS was off |
+| `Failed to create account ... already in use` | The config was downloaded from a screen that still listed "New accounts to create". Redo step 5 mapping every account to the **existing** one, download again, replace `simplefin.json` |
 | Account not found | An account was renamed/deleted in Firefly: redo the mapping (step 5) and replace `simplefin.json` |
 
 ## 3. Fix

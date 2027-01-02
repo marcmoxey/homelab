@@ -75,6 +75,7 @@ services:
       TZ: America/New_York
       TRUSTED_PROXIES: "**"
       # No web endpoints that start imports or take files: only sync.sh (CLI) imports.
+      IGNORE_DUPLICATE_ERRORS: "true"        # nightly runs re-see old transactions; skipping them is normal
       CAN_POST_AUTOIMPORT: "false"
       CAN_POST_FILES: "false"
       IMPORT_DIR_ALLOWLIST: /import
