@@ -15,6 +15,7 @@ DIR=/var/lib/node_exporter/textfile
 OUT="$DIR/firefly.prom"
 LOG=/var/log/firefly-sync.log
 
+touch "$LOG" && chmod 600 "$LOG"
 exec >>"$LOG" 2>&1
 log() { echo "$(date '+%F %T') [firefly-sync] $*"; }
 
@@ -62,18 +63,22 @@ if [[ "${1:-}" == "--dry-run" ]]; then
 fi
 
 # 1. Import. The importer skips transactions it already imported (duplicate detection).
-#    It exits 1 whenever it skipped anything, even on a clean run where every line was a duplicate.
-#    So: exit 1 with only "already a transaction" messages and no real errors = success.
+#    Exit codes that are NOT failures on a normal night:
+#      1  (GENERAL_ERROR) when it only skipped duplicates
+#      73 (NOTHING_WAS_IMPORTED) when there was nothing new
+#    Zero-amount lines (e.g. annual-fee notices) log "ERROR: Filter out empty transaction": also harmless.
+#    The importer prints part of the access token: keep that out of the log.
 out=$(docker exec firefly-importer php artisan importer:import "$CONFIG" 2>&1)
 rc=$?
+out=$(grep -v 'chars of the access token' <<<"$out")
 echo "$out"
 new=$(grep -c 'Created ' <<<"$out")
 dups=$(grep -c 'There is already a' <<<"$out")
 real_errors=$(grep -E 'production\.(ERROR|CRITICAL|EMERGENCY)|Failed to|Exception|Could not|Unauthenticated' <<<"$out" \
-              | grep -v 'Exit code is GENERAL_ERROR')
+              | grep -v -E 'Exit code is (GENERAL_ERROR|NOTHING_WAS_IMPORTED)|Filter out empty transaction')
 if (( rc != 0 )); then
   if [[ -z "$real_errors" ]] && grep -q 'Done!' <<<"$out"; then
-    log "importer exit $rc, but only duplicates were skipped: treating as ok"
+    log "importer exit $rc, but nothing failed (duplicates or nothing new): treating as ok"
   else
     log "real errors:"; echo "$real_errors" | head -20
     fail "importer exit code $rc" "$rc"
