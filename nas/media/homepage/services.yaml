@@ -118,6 +118,11 @@
         href: "https://notes.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Homelab notes
         siteMonitor: http://bookstack:80/login
+    - Firefly III:
+        icon: firefly-iii.png
+        href: "https://money.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: Money (synced nightly from SimpleFIN)
+        siteMonitor: http://firefly:8080/health
 
 - Monitoring:
     # These run on the Beelink. Homepage reaches them over Tailscale (same path Caddy uses).

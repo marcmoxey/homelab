@@ -146,6 +146,17 @@ groups:
           summary: "{{ $labels.service }} is down ({{ $labels.instance }})"
           runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/{{ $labels.service }}-down.md"
 
+      - alert: FireflySyncStale        # nightly SimpleFIN → Firefly import (nas/firefly/sync.sh, 02:30)
+        expr: |
+          (time() - firefly_sync_last_success_timestamp_seconds{instance=~"100.105.219.6.*"}) > 129600
+          or firefly_sync_last_exit_code{instance=~"100.105.219.6.*"} != 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Firefly bank sync failed or hasn't succeeded in 36h: new transactions aren't coming in"
+          runbook_url: "https://github.com/marcmoxey/homelab/blob/main/docs/runbooks/firefly-sync-stale.md"
+
       - alert: CrowdSecDown            # fail-open (postmortem #9): sites stay up, but no bans and no WAF
         expr: |
           (time() - max(container_last_seen{name="crowdsec"}) > 120)

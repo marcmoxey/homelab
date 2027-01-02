@@ -69,7 +69,9 @@ Cron jobs live in `roles/nas/tasks/main.yml`, **not** in `crontab -e`. Each has 
 
 | Job | User | When |
 |---|---|---|
+| firefly-sync | root | 02:30 daily (SimpleFIN → Firefly; writes `firefly.prom` for FireflySyncStale) |
 | bookstack-backup | mmoxey | 03:15 daily |
+| firefly-backup | root | 03:20 daily |
 | vaultwarden-backup | root | 03:45 daily |
 | minecraft-backup-daily | mmoxey | 04:00 daily |
 | restic-b2 | root | 05:00 daily |

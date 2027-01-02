@@ -1,0 +1,97 @@
+# Firefly III (personal finance) + Data Importer (SimpleFIN bank sync). Setup: docs/firefly.md
+#
+# Reached only through Caddy, LAN/Tailscale only:
+#   https://money.<domain>         Firefly III (its own login + 2FA)
+#   https://money-import.<domain>  Data Importer (no login of its own, so Authentik forward auth, homelab-admins)
+# No host ports. Secrets live in nas/firefly/.env (mode 600), Vaultwarden and the off-NAS copy. Never in Git or chat.
+#
+# Nightly: sync.sh (root cron 02:30) runs the importer, then Firefly's own cron job.
+#          backup.sh (root cron 03:20) dumps the database to /tank/backups/firefly; restic takes it off-site at 05:00.
+
+services:
+  firefly:
+    image: fireflyiii/core:version-6.7.25          # check the changelog before bumping
+    container_name: firefly
+    hostname: firefly
+    stop_signal: SIGINT
+    environment:
+      APP_ENV: production
+      APP_KEY: ${APP_KEY:?APP_KEY is not set in nas/firefly/.env}            # exactly 32 characters
+      APP_URL: "https://money.${DOMAIN:?DOMAIN is not set in nas/firefly/.env}"
+      SITE_OWNER: ${SITE_OWNER:?SITE_OWNER is not set in nas/firefly/.env}
+      TZ: America/New_York
+      DEFAULT_LANGUAGE: en_US
+      DEFAULT_LOCALE: equal
+      TRUSTED_PROXIES: "**"                         # only Caddy can reach it (no host ports)
+      DB_CONNECTION: mysql
+      DB_HOST: firefly-db
+      DB_PORT: "3306"
+      DB_DATABASE: firefly
+      DB_USERNAME: firefly
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set in nas/firefly/.env}
+      AUTHENTICATION_GUARD: web                     # Firefly's own login; turn on 2FA in Profile
+      MAIL_MAILER: log
+      LOG_CHANNEL: stdout
+      APP_LOG_LEVEL: notice
+    volumes:
+      - /opt/appdata/firefly/upload:/var/www/html/storage/upload
+    depends_on:
+      firefly-db:
+        condition: service_healthy
+    networks:
+      default:
+      media:                          # Caddy reaches firefly:8080 for https://money.<domain>
+    restart: unless-stopped
+
+  firefly-db:
+    image: mariadb:11.8
+    container_name: firefly-db
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is not set in nas/firefly/.env}
+      MARIADB_DATABASE: firefly
+      MARIADB_USER: firefly
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set in nas/firefly/.env}
+      TZ: America/New_York
+    volumes:
+      - /opt/appdata/firefly/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped           # default network only: nothing outside this stack reaches the DB
+
+  firefly-importer:
+    image: fireflyiii/data-importer:version-2.3.12  # check the changelog before bumping
+    container_name: firefly-importer
+    hostname: firefly-importer
+    environment:
+      FIREFLY_III_URL: http://firefly:8080
+      VANITY_URL: "https://money.${DOMAIN:?DOMAIN is not set in nas/firefly/.env}"
+      # Personal Access Token from Firefly (Profile → OAuth). Empty on the very first start.
+      FIREFLY_III_ACCESS_TOKEN: ${FIREFLY_III_ACCESS_TOKEN:-}
+      # SimpleFIN setup token or access URL (docs/firefly.md, step 5). Whoever has it can read your bank data.
+      SIMPLEFIN_TOKEN: ${SIMPLEFIN_TOKEN:-}
+      TZ: America/New_York
+      TRUSTED_PROXIES: "**"
+      # No web endpoints that start imports or take files: only sync.sh (CLI) imports.
+      CAN_POST_AUTOIMPORT: "false"
+      CAN_POST_FILES: "false"
+      IMPORT_DIR_ALLOWLIST: /import
+      JSON_CONFIGURATION_DIR: /import
+      LOG_CHANNEL: stdout
+      LOG_LEVEL: notice
+      APP_ENV: production
+    volumes:
+      - /opt/appdata/firefly/importer:/import   # simplefin.json (account mapping) lives here, not in Git
+    depends_on:
+      - firefly
+    networks:
+      default:
+      media:                          # Caddy reaches firefly-importer:8080 for https://money-import.<domain>
+    restart: unless-stopped
+
+networks:
+  media:
+    external: true
+    name: media_default

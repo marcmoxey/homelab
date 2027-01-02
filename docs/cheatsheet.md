@@ -260,6 +260,7 @@ Use the HTTPS names everywhere: at home they resolve through Pi-hole, away they 
 | Homepage | https://home.<your-domain> | `homepage:3000` | `nas/media` |
 | Immich | https://photos.<your-domain> | — | `nas/immich` |
 | BookStack | https://notes.<your-domain> | — | `nas/bookstack` |
+| Firefly III | https://money.<your-domain> (importer: https://money-import.<your-domain>) | `firefly:8080` | `nas/firefly` |
 | SABnzbd | https://sabnzbd.<your-domain> | `sabnzbd:8080` | `nas/media` |
 | qBittorrent (via VPN) | https://qbit.<your-domain> | `gluetun:8090` | `nas/media` |
 | Prowlarr | https://prowlarr.<your-domain> | `prowlarr:9696` | `nas/media` |

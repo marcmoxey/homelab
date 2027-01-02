@@ -251,6 +251,21 @@ auth.{$DOMAIN} {
 		reverse_proxy bookstack:80
 	}
 
+	# Firefly III: its own login + 2FA (like BookStack). Internal-only like everything under the wildcard.
+	@money host money.{$DOMAIN}
+	handle @money {
+		reverse_proxy firefly:8080
+	}
+
+	# Firefly Data Importer: it has NO login of its own, so forward auth (homelab-admins) is required.
+	@moneyimport host money-import.{$DOMAIN}
+	handle @moneyimport {
+		route {
+			import authentik_fwd
+			reverse_proxy firefly-importer:8080
+		}
+	}
+
 	@jellystat host jellystat.{$DOMAIN}
 	handle @jellystat {
 		route {

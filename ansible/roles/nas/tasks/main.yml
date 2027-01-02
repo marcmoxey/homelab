@@ -170,4 +170,22 @@
     weekday: "0"
     job: "docker exec crowdsec cscli bouncers prune --duration 168h >/dev/null 2>&1"
 
+# Firefly runs as root: the sync writes the node_exporter textfile, and the backup reads
+# folders the containers own. Sync before the backup, backup before restic (05:00).
+- name: Firefly bank sync (SimpleFIN → Firefly III)
+  ansible.builtin.cron:
+    name: firefly-sync
+    user: root
+    minute: "30"
+    hour: "2"
+    job: "/opt/stacks/nas/firefly/sync.sh"
+
+- name: Firefly nightly backup
+  ansible.builtin.cron:
+    name: firefly-backup
+    user: root
+    minute: "20"
+    hour: "3"
+    job: "/opt/stacks/nas/firefly/backup.sh >> /var/log/firefly-backup.log 2>&1"
+
 # Vaultwarden runs as ROOT only (above). It must not also be in the admin user's crontab.

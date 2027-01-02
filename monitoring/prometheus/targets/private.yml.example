@@ -2,3 +2,8 @@
   labels:
     service: vaultwarden
     severity: critical
+# Firefly III through Caddy (no host port). Replace <your-domain>.
+- targets: ["https://money.<your-domain>/health"]
+  labels:
+    service: firefly
+    severity: warning

@@ -38,7 +38,7 @@ Jonsbo N5 · i5-14600K · 64 GB RAM · ZFS RAIDZ1 on 4× 18 TB (47 TiB usable) �
 | Music | Navidrome |
 | Edge | Caddy (custom build with CrowdSec + Cloudflare DNS), CrowdSec with AppSec WAF, Cloudflare DDNS |
 | Identity | Authentik: SSO + MFA, OIDC, forward auth, LDAP outpost for Jellyfin, invitations, password reset by email ([docs/authentik.md](docs/authentik.md)) |
-| Apps | Vaultwarden, Immich (`photos.`), BookStack (`notes.`), Homepage dashboard (`home.`) |
+| Apps | Vaultwarden, Immich (`photos.`), BookStack (`notes.`), Firefly III + SimpleFIN sync (`money.`), Homepage dashboard (`home.`) |
 | Games | Modded Minecraft + mc-monitor, Discord bot that starts and idle-stops servers |
 | Infra | Samba, NUT server (UPS over USB), node_exporter, smartctl-exporter, cAdvisor |
 
@@ -94,7 +94,7 @@ Raspberry Pi OS · Pi-hole (primary DNS), Tailscale exit node (for travel)
 | `tank/files` | `/tank/files` | Samba file share |
 | `tank/photos` | `/tank/photos` | Immich library + its database dumps |
 | `tank/gameservers` | `/tank/gameservers` | Game server data |
-| `tank/backups` | `/tank/backups` | App backups: Minecraft, BookStack, Vaultwarden, Authentik |
+| `tank/backups` | `/tank/backups` | App backups: Minecraft, BookStack, Vaultwarden, Authentik, Firefly |
 | NVMe (1 TB) | `/opt/appdata` | Live app data and databases (fast tier) |
 
 - RAIDZ1 survives any one drive failing; monthly scrubs.
@@ -151,7 +151,7 @@ Saved as JSON in `monitoring/grafana/dashboards/` and provisioned from Git.
 | What | When | Kept |
 |---|---|---|
 | Minecraft worlds | Hourly + nightly | 24 hourly, 7 nightly |
-| BookStack, Vaultwarden, Authentik | Nightly | 7 to 30 |
+| BookStack, Vaultwarden, Authentik, Firefly | Nightly | 7 to 30 |
 | Immich database | Immich's own dumps | In `tank/photos` |
 | Off-site copy (all of the above + photos, files, music, app data) | 05:00 | 7 daily / 4 weekly / 6 monthly |
 
@@ -193,6 +193,7 @@ nas/
   vaultwarden/        Password manager + backup script
   immich/             Photos
   bookstack/          Wiki + MariaDB + backup script
+  firefly/            Firefly III + Data Importer (SimpleFIN) + MariaDB, sync and backup scripts
   gameservers/        Minecraft + mc-monitor + backups · gamebot (Discord bot, socket proxy)
   restic/             Nightly off-site backup script + excludes
   ddns/               Cloudflare DDNS (scoped API token, locked-down container)
